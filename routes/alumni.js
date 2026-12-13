@@ -1,7 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const { users, tracerStudies } = require('../config/dataStore');
+const { users, tracerStudies, saveTracer } = require('../config/dataStore');
 const { requireAuth } = require('../middleware/auth');
+
+function directoryEntry(user) {
+  const { _id, nama_lengkap, nisn, tahun_lulus, jurusan, foto_profil, status_saat_ini,
+    nama_instansi_terkini, jabatan_atau_prodi, alamat, bio, linkedin, instagram } = user;
+  return { _id, nama_lengkap, nisn, tahun_lulus, jurusan, foto_profil, status_saat_ini,
+    nama_instansi_terkini, jabatan_atau_prodi, alamat, bio, linkedin, instagram };
+}
 
 // @route   GET /api/alumni
 // @desc    Pencarian dan direktori alumni dengan filter angkatan, jurusan, status (Khusus Anggota Terverifikasi / Wajib Login)
@@ -28,7 +35,7 @@ router.get('/', requireAuth, async (req, res) => {
 
     if (search && search.trim()) {
       const q = search.trim();
-      const regex = new RegExp(q, 'i');
+      const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       filter.$or = [
         { nama_lengkap: regex },
         { nisn: regex },
@@ -39,11 +46,7 @@ router.get('/', requireAuth, async (req, res) => {
 
     const alumniList = await users.find(filter, { createdAt: -1 });
 
-    const safeList = alumniList.map(item => {
-      const copy = { ...item };
-      delete copy.password;
-      return copy;
-    });
+    const safeList = alumniList.map(directoryEntry);
 
     res.json({
       success: true,
@@ -158,34 +161,13 @@ router.post('/tracer', requireAuth, async (req, res) => {
       jabatan = 'Owner / Pengusaha';
     }
 
-    await users.findByIdAndUpdate(req.user._id, {
-      status_saat_ini,
-      nama_instansi_terkini: instansi,
-      jabatan_atau_prodi: jabatan,
+    const result = await saveTracer(req.user._id, {
+      status_saat_ini, nama_instansi_terkini: instansi, jabatan_atau_prodi: jabatan,
+    }, {
+      status_saat_ini, data_kuliah: data_kuliah || {}, data_kerja: data_kerja || {},
+      data_wirausaha: data_wirausaha || {}, umpan_balik: umpan_balik || {},
     });
-
-    // Cek apakah sudah pernah isi tracer
-    const existing = await tracerStudies.findOne({ user_id: req.user._id.toString() });
-
-    const payload = {
-      user_id: req.user._id,
-      nisn: req.user.nisn,
-      nama_lengkap: req.user.nama_lengkap,
-      tahun_lulus: req.user.tahun_lulus,
-      jurusan: req.user.jurusan,
-      status_saat_ini,
-      data_kuliah: data_kuliah || {},
-      data_kerja: data_kerja || {},
-      data_wirausaha: data_wirausaha || {},
-      umpan_balik: umpan_balik || {},
-    };
-
-    let result;
-    if (existing) {
-      result = await tracerStudies.findByIdAndUpdate(existing._id, payload);
-    } else {
-      result = await tracerStudies.create(payload);
-    }
+    if (!result) return res.status(403).json({ success: false, message: 'Tracer khusus untuk alumni terverifikasi.' });
 
     res.json({
       success: true,
@@ -206,15 +188,14 @@ router.post('/tracer', requireAuth, async (req, res) => {
 router.get('/:id', requireAuth, async (req, res) => {
   try {
     const user = await users.findById(req.params.id);
-    if (!user || user.role !== 'alumni') {
+    if (!user || user.role !== 'alumni' || user.status_verifikasi !== 'approved') {
       return res.status(404).json({
         success: false,
         message: 'Data alumni tidak ditemukan.',
       });
     }
 
-    const safeUser = { ...user };
-    delete safeUser.password;
+    const safeUser = directoryEntry(user);
 
     res.json({
       success: true,

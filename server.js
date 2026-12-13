@@ -2,8 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const { connectDB } = require('./config/db');
-const { initStore } = require('./config/dataStore');
+const { initStore, donations } = require('./config/dataStore');
+const { UPLOAD_DIR } = require('./config/storagePaths');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -18,38 +18,31 @@ app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Inisialisasi Database & Store otomatis (serverless compatible)
-let isInit = false;
-let initPromise = null;
-
-async function ensureStoreReady() {
-  if (!isInit) {
-    if (!initPromise) {
-      initPromise = (async () => {
-        try {
-          await connectDB();
-          await initStore();
-        } catch (e) {
-          console.error('Inisialisasi store gagal:', e.message);
-        } finally {
-          isInit = true;
-        }
-      })();
-    }
-    await initPromise;
-  }
-}
-
 app.use(async (req, res, next) => {
   try {
-    await ensureStoreReady();
+    await initStore();
     next();
   } catch (err) {
-    console.error('Inisialisasi store middleware error:', err);
-    next();
+    console.error('Penyimpanan belum tersedia:', err.code || err.message);
+    res.status(503).json({ success: false, message: 'Penyimpanan portal belum tersedia.' });
   }
+});
+
+// Bukti transfer versi lama juga tidak boleh disajikan sebagai unggahan publik.
+app.get('/uploads/:filename', async (req, res, next) => {
+  try {
+    const { filename } = req.params;
+    if (!/^[\w-]+(?:\.[\w-]+)?$/.test(filename) ||
+        await donations.isLegacyProof('local', filename)) {
+      return res.sendStatus(404);
+    }
+    res.sendFile(filename, { root: UPLOAD_DIR }, err => {
+      if (err?.status === 404) res.sendStatus(404);
+      else if (err) next(err);
+    });
+  } catch (err) { next(err); }
 });
 
 // Healthcheck Endpoint API
@@ -81,7 +74,7 @@ const schoolInfoHandler = (req, res) => {
       website: 'www.smapgri2jombang.sch.id',
       instagram: '@smapgri2jombang_official',
       youtube: 'SMA Grida Joe',
-      logo_url: '/assets/logo.png',
+      logo_url: '/assets/logo-sekolah.jpg',
       storage_type: 'Cloud File Storage',
     },
   });
@@ -154,18 +147,18 @@ app.use((err, req, res, next) => {
 // Start Server jika dijalankan langsung (bukan serverless)
 async function startServer() {
   try {
-    await connectDB();
     await initStore();
 
     app.listen(PORT, () => {
       console.log('================================================================');
       console.log(`🚀 Portal Tracer Study SMA PGRI 2 Jombang berjalan di port ${PORT}`);
       console.log(`🌐 Akses web: http://localhost:${PORT}`);
-      console.log(`🔐 Akun Admin Default: admin@smapgri2jombang.sch.id | Password: admin123`);
       console.log('================================================================');
     });
   } catch (err) {
-    console.error('Gagal menjalankan server:', err);
+    console.error('Gagal menjalankan server:', err.code || err.message);
+    process.exitCode = 1;
+    await require('./config/db').closeDB();
   }
 }
 

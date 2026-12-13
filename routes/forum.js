@@ -80,7 +80,7 @@ router.post('/', requireAuth, async (req, res) => {
       konten: konten.trim(),
       author_id: req.user._id,
       author_nama: req.user.nama_lengkap,
-      author_angkatan: req.user.role === 'admin' ? 'Admin Sekolah' : `Alumni ${req.user.tahun_lulus}`,
+      author_angkatan: req.user.role === 'admin' ? 'Admin Sekolah' : req.user.role === 'siswa' ? 'Siswa' : `Alumni ${req.user.tahun_lulus}`,
       author_foto: req.user.foto_profil || '',
       lampiran_gambar: lampiran_gambar || '',
       telegram_file_id: telegram_file_id || '',
@@ -124,7 +124,7 @@ router.post('/:id/comment', requireAuth, async (req, res) => {
     const newComment = {
       author_id: req.user._id,
       author_nama: req.user.nama_lengkap,
-      author_angkatan: req.user.role === 'admin' ? 'Admin Sekolah' : `Alumni ${req.user.tahun_lulus}`,
+      author_angkatan: req.user.role === 'admin' ? 'Admin Sekolah' : req.user.role === 'siswa' ? 'Siswa' : `Alumni ${req.user.tahun_lulus}`,
       author_foto: req.user.foto_profil || '',
       konten: konten.trim(),
       tanggal: new Date(),

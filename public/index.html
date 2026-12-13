@@ -9,10 +9,10 @@
   <meta name="description" content="Portal resmi Tracer Study & Jejaring Alumni SMA PGRI 2 Jombang (Grida Joe). Pusat pendataan lulusan, informasi karir, forum diskusi, berita alumni, dan kontribusi almamater.">
   <meta name="keywords" content="Tracer Study, Alumni SMA PGRI 2 Jombang, Grida Joe, Jombang, Jawa Timur, Jejaring Alumni, Loker Alumni, Donasi">
   <meta name="author" content="SMA PGRI 2 Jombang">
-  <meta name="theme-color" content="#072242">
+  <meta name="theme-color" content="#144894">
 
   <!-- Favicon -->
-  <link rel="icon" href="/assets/logo.png" type="image/png">
+  <link rel="icon" href="/assets/logo.png?v=grida" type="image/png">
 
   <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- Main Stylesheet (with cache-buster for immediate mobile refresh) -->
-  <link rel="stylesheet" href="/css/style.css?v=3.3">
+  <link rel="stylesheet" href="/css/style.css?v=5">
 </head>
 <body>
 
@@ -62,7 +62,7 @@
         <!-- Brand Identity -->
         <a href="#home" class="brand-link">
           <div class="brand-logo-wrap">
-            <img src="/assets/logo.png" alt="Logo SMA PGRI 2 Jombang">
+            <img src="/assets/logo.png?v=grida" alt="Lambang SMA PGRI 2 Jombang">
           </div>
           <div class="brand-text">
             <div class="brand-title">SMA PGRI 2 <span>JOMBANG</span></div>
@@ -86,7 +86,7 @@
               </button>
             </div>
           </li>
-          <li class="nav-item"><a href="#tracer" style="color: var(--gold-dark); font-weight: 700;"><i class="fas fa-clipboard-list"></i> Tracer Study</a></li>
+          <li class="nav-item"><a href="#tracer"><i class="fas fa-clipboard-list"></i> Tracer Study</a></li>
         </ul>
 
         <!-- User Actions (Login / Register / User Avatar) -->
@@ -107,8 +107,8 @@
   <aside id="mobile-drawer" class="mobile-drawer" aria-label="Menu Navigasi Mobile">
     <div class="mobile-drawer-header">
       <div style="display: flex; align-items: center; gap: 10px;">
-        <div style="width: 36px; height: 36px; border-radius: 8px; background: #fff; padding: 2px; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm);">
-          <img src="/assets/logo.png" alt="Logo SMA PGRI 2 Jombang" style="width: 100%; height: 100%; object-fit: contain;">
+        <div class="brand-logo-wrap drawer-logo">
+          <img src="/assets/logo.png?v=grida" alt="Lambang SMA PGRI 2 Jombang">
         </div>
         <div>
           <div style="font-family: var(--font-heading); font-weight: 800; font-size: 0.95rem; line-height: 1.2; color: #fff;">SMA PGRI 2</div>
@@ -123,7 +123,7 @@
     <div class="mobile-drawer-body">
       <a href="#home" class="mobile-nav-link" onclick="App.toggleMobileDrawer(false)"><i class="fas fa-home"></i> Beranda</a>
       <a href="#alumni" class="mobile-nav-link" onclick="App.toggleMobileDrawer(false)"><i class="fas fa-users"></i> Cari Alumni</a>
-      <a href="#tracer" class="mobile-nav-link" onclick="App.toggleMobileDrawer(false)" style="color: var(--gold-dark); font-weight: 700;"><i class="fas fa-clipboard-list" style="color: var(--gold-primary);"></i> Tracer Study</a>
+      <a href="#tracer" class="mobile-nav-link" onclick="App.toggleMobileDrawer(false)"><i class="fas fa-clipboard-list"></i> Tracer Study</a>
       <a href="#berita" class="mobile-nav-link" onclick="App.toggleMobileDrawer(false)"><i class="fas fa-newspaper"></i> Warta Berita</a>
       <a href="#donasi" class="mobile-nav-link" onclick="App.toggleMobileDrawer(false)"><i class="fas fa-hand-holding-heart"></i> Program Donasi</a>
       <a href="#karir" class="mobile-nav-link" onclick="App.toggleMobileDrawer(false)"><i class="fas fa-briefcase"></i> Karir &amp; Loker</a>
@@ -151,7 +151,10 @@
       <div class="footer-top">
         <!-- Brand Info -->
         <div class="footer-brand">
-          <h4>SMA PGRI 2 <span>JOMBANG</span></h4>
+          <div class="footer-identity">
+            <div class="brand-logo-wrap"><img src="/assets/logo.png?v=grida" alt="Lambang SMA PGRI 2 Jombang" loading="lazy"></div>
+            <h4>SMA PGRI 2 <span>JOMBANG</span></h4>
+          </div>
           <p>
             Portal Tracer Study dan Direktori Alumni resmi SMA PGRI 2 Jombang (Grida Joe). Mewujudkan sinergi kokoh antara almamater dan ribuan lulusan berprestasi di seluruh penjuru tanah air.
           </p>
@@ -238,17 +241,15 @@
       <i class="fas fa-users"></i>
       <span>Alumni</span>
     </a>
-    <a href="#tracer" class="mobile-tab-item" data-route="tracer" style="position: relative;">
-      <div style="position: absolute; top: -14px; background: linear-gradient(135deg, var(--gold-primary), var(--gold-hover)); color: #fff; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); border: 2.5px solid #fff;">
-        <i class="fas fa-clipboard-check" style="font-size: 1.05rem; color: #fff; transform: none;"></i>
-      </div>
+    <a href="#tracer" class="mobile-tab-item mobile-tab-tracer" data-route="tracer">
+      <div class="tracer-shortcut"><i class="fas fa-clipboard-check"></i></div>
       <span style="margin-top: 18px; font-weight: 700;">Tracer</span>
     </a>
     <a href="#forum" class="mobile-tab-item" data-route="forum">
       <i class="fas fa-comments"></i>
       <span>Forum</span>
     </a>
-    <a href="javascript:void(0)" onclick="App.state.user ? Router.navigate('dashboard') : App.openLoginModal()" class="mobile-tab-item" data-route="dashboard" id="mobile-tab-auth">
+    <a href="javascript:void(0)" onclick="App.state.user ? Router.navigate(App.state.user.role === 'admin' ? 'admin' : 'dashboard') : App.openLoginModal()" class="mobile-tab-item" data-route="dashboard" id="mobile-tab-auth">
       <i class="fas fa-user-circle"></i>
       <span id="mobile-tab-auth-label">Akun</span>
     </a>
@@ -264,8 +265,9 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <!-- Scripts (with cache-buster for immediate mobile refresh) -->
-  <script src="/js/app.js?v=3.2"></script>
-  <script src="/js/router.js?v=3.2"></script>
+  <script src="/js/app.js?v=5"></script>
+  <script src="/js/accounts.js?v=5"></script>
+  <script src="/js/router.js?v=5"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       App.init();
