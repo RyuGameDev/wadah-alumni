@@ -8,7 +8,6 @@ const {
   getTelegramFileStream,
 } = require('../config/telegram');
 const { unauthenticatedUploadLimiter } = require('../middleware/rateLimiter');
-const { donations } = require('../config/dataStore');
 
 // Konfigurasi Multer dengan MemoryStorage dan batas maksimal Telegram Bot
 const upload = multer({
@@ -98,9 +97,6 @@ router.post('/', unauthenticatedUploadLimiter, handleUpload, async (req, res) =>
 router.get('/:fileId', async (req, res) => {
   try {
     const { fileId } = req.params;
-    if (!/^[\w-]+$/.test(fileId) || await donations.isLegacyProof('telegram', fileId)) {
-      return res.sendStatus(404);
-    }
     const { stream, contentType, contentLength } = await getTelegramFileStream(fileId);
 
     res.setHeader('Content-Type', contentType);

@@ -103,7 +103,7 @@ router.post('/', requireAuth, async (req, res) => {
       kontak_lamaran: kontak_lamaran.trim(),
       logo_perusahaan: logo_perusahaan || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=400&auto=format&fit=crop&q=80',
       status: 'buka',
-      diposting_oleh: `${req.user.nama_lengkap} (${req.user.role === 'admin' ? 'Admin Sekolah' : req.user.role === 'siswa' ? 'Siswa' : `Alumni ${req.user.tahun_lulus}`})`,
+      diposting_oleh: `${req.user.nama_lengkap} (${req.user.role === 'admin' ? 'Admin Sekolah' : `Alumni ${req.user.tahun_lulus}`})`,
     });
 
     res.status(201).json({

@@ -15,7 +15,3 @@ Desktop.ini
 
 # Temporary / Log files
 *.log
-
-# Data operasional dan berkas unggahan dapat memuat informasi pribadi.
-/data/
-/uploads/

@@ -9,12 +9,10 @@ const MAX_DOCUMENT_BYTES = (parseInt(process.env.MAX_DOCUMENT_SIZE_MB, 10) || 20
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
-const { hosted } = require('./session');
-const telegramConfigured = Boolean(BOT_TOKEN && CHAT_ID && !BOT_TOKEN.startsWith('your_'));
 const TELEGRAM_API_BASE = 'https://api.telegram.org';
 
 // Pastikan direktori uploads lokal ada untuk fallback (serverless compatible)
-const { UPLOAD_DIR } = require('./storagePaths');
+const UPLOAD_DIR = process.env.VERCEL ? path.join('/tmp', 'uploads') : path.join(__dirname, '..', 'uploads');
 try {
   if (!fs.existsSync(UPLOAD_DIR)) {
     fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -28,12 +26,15 @@ try {
  * @param {string} mimetype - Tipe mime berkas
  * @returns {Promise<{ storage: string, fileId?: string, url: string, originalName: string, mimeType: string, size: number }>}
  */
-async function uploadToStorage(fileBuffer, originalname, mimetype, { privateFile = false } = {}) {
+async function uploadToStorage(fileBuffer, originalname, mimetype) {
   const size = fileBuffer.length;
 
-  if (telegramConfigured) {
+  // Cek apakah konfigurasi Telegram Bot aktif
+  const isTelegramConfigured = Boolean(BOT_TOKEN && CHAT_ID);
+
+  if (isTelegramConfigured) {
     try {
-      const isPhoto = !privateFile && mimetype.startsWith('image/') && !mimetype.includes('gif') && size <= MAX_PHOTO_BYTES;
+      const isPhoto = mimetype.startsWith('image/') && !mimetype.includes('gif') && size <= MAX_PHOTO_BYTES;
       const endpoint = isPhoto ? 'sendPhoto' : 'sendDocument';
       const formField = isPhoto ? 'photo' : 'document';
 
@@ -77,17 +78,16 @@ async function uploadToStorage(fileBuffer, originalname, mimetype, { privateFile
       return {
         storage: 'telegram',
         fileId,
-        messageId: privateFile ? result.message_id : undefined,
         url: `/api/media/${fileId}`,
         originalName: originalname,
         mimeType: mimetype,
         size,
       };
-    } catch {
-      throw new Error('Telegram belum dapat menyimpan berkas. Silakan coba lagi.');
+    } catch (telegramErr) {
+      console.error('⚠️ Gagal upload ke Telegram Bot API, menggunakan fallback lokal:', telegramErr.message);
+      // Fallback ke penyimpanan lokal jika bot error atau token salah
     }
   }
-  if (hosted || privateFile) throw new Error('Lengkapi konfigurasi Telegram untuk menyimpan berkas.');
 
   // Fallback Penyimpanan Lokal
   const ext = path.extname(originalname);
@@ -137,14 +137,7 @@ async function getTelegramFileStream(fileId) {
   };
 }
 
-async function deleteTelegramMessage(messageId) {
-  await axios.post(`${TELEGRAM_API_BASE}/bot${BOT_TOKEN}/deleteMessage`,
-    { chat_id: CHAT_ID, message_id: messageId }, { timeout: 10000 });
-}
-
 module.exports = {
-  telegramConfigured,
-  deleteTelegramMessage,
   MAX_PHOTO_BYTES,
   MAX_DOCUMENT_BYTES,
   uploadToStorage,

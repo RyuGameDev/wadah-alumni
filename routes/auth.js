@@ -5,27 +5,89 @@ const jwt = require('jsonwebtoken');
 const { users } = require('../config/dataStore');
 const { requireAuth } = require('../middleware/auth');
 
-const { JWT_SECRET, hosted, demoPassword, sessionStamp } = require('../config/session');
-
-const { profileView, validatePassword, accountFields, accountError } = require('../config/accounts');
+const JWT_SECRET = process.env.JWT_SECRET || 'grida_joe_super_secret_jwt_key_2026_smapgri2jombang';
 
 // @route   POST /api/auth/register
 // @desc    Pendaftaran akun alumni baru
 router.post('/register', async (req, res) => {
   try {
-    const fields = await accountFields(req.body, 'alumni');
-    const text = key => typeof req.body[key] === 'string' ? req.body[key].trim() : '';
-    await users.create({
-      ...fields, asal_pendaftaran: 'mandiri', status_verifikasi: 'pending',
-      foto_profil: text('foto_profil'), status_saat_ini: text('status_saat_ini') || 'Melanjutkan Studi',
-      nama_instansi_terkini: text('nama_instansi_terkini'),
+    const {
+      nama_lengkap,
+      nisn,
+      email,
+      password,
+      no_telepon,
+      tahun_lulus,
+      jurusan,
+      status_saat_ini,
+      nama_instansi_terkini,
+      foto_profil,
+    } = req.body;
+
+    if (!nama_lengkap || !nisn || !email || !password || !tahun_lulus) {
+      return res.status(400).json({
+        success: false,
+        message: 'Mohon lengkapi seluruh kolom wajib (Nama, NISN, Email, Password, Tahun Lulus).',
+      });
+    }
+
+    // Cek duplikasi email
+    const existingEmail = await users.findOne({ email: email.toLowerCase().trim() });
+    if (existingEmail) {
+      return res.status(400).json({
+        success: false,
+        message: 'Alamat email sudah terdaftar. Silakan gunakan email lain atau login.',
+      });
+    }
+
+    // Cek duplikasi NISN
+    const existingNisn = await users.findOne({ nisn: nisn.trim() });
+    if (existingNisn) {
+      return res.status(400).json({
+        success: false,
+        message: 'NISN tersebut sudah terdaftar dalam sistem.',
+      });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    const newUser = await users.create({
+      nama_lengkap: nama_lengkap.trim(),
+      nisn: nisn.trim(),
+      email: email.toLowerCase().trim(),
+      password: hashedPassword,
+      no_telepon: no_telepon ? no_telepon.trim() : '',
+      tahun_lulus: parseInt(tahun_lulus, 10),
+      jurusan: jurusan || 'MIPA / IPA',
+      role: 'alumni',
+      status_verifikasi: 'approved', // Auto approved agar alumni langsung bisa login dan isi tracer
+      foto_profil: foto_profil || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
+      status_saat_ini: status_saat_ini || 'Melanjutkan Studi',
+      nama_instansi_terkini: nama_instansi_terkini || '',
     });
+
+    const token = jwt.sign(
+      { id: newUser._id, role: newUser.role, email: newUser.email },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    const safeUser = { ...newUser };
+    delete safeUser.password;
+
     res.status(201).json({
-      success: true, status_verifikasi: 'pending',
-      message: 'Pendaftaran diterima. Anda dapat masuk setelah admin sekolah menyetujui akun Anda.',
+      success: true,
+      message: 'Pendaftaran alumni berhasil! Selamat bergabung di jejaring alumni SMA PGRI 2 Jombang.',
+      token,
+      user: safeUser,
     });
-  } catch (error) {
-    accountError(res, error);
+  } catch (err) {
+    console.error('Error saat register alumni:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Terjadi kesalahan pada server saat memproses pendaftaran.',
+    });
   }
 });
 
@@ -35,7 +97,7 @@ router.post('/login', async (req, res) => {
   try {
     const { identifier, password } = req.body;
 
-    if (typeof identifier !== 'string' || !identifier.trim() || typeof password !== 'string' || !password) {
+    if (!identifier || !password) {
       return res.status(400).json({
         success: false,
         message: 'Mohon masukkan Email/NISN dan Password.',
@@ -45,8 +107,12 @@ router.post('/login', async (req, res) => {
     const cleanIdentifier = identifier.trim().toLowerCase();
 
     // Cari berdasarkan email atau NISN
-    const user = await users.findOne(cleanIdentifier.includes('@')
-      ? { email: cleanIdentifier } : { nisn: identifier.trim() });
+    const user = await users.findOne({
+      $or: [
+        { email: cleanIdentifier },
+        { nisn: identifier.trim() },
+      ],
+    });
 
     if (!user) {
       return res.status(400).json({
@@ -55,8 +121,7 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    const isMatch = !(hosted && user.role === 'admin' && password === demoPassword)
-      && await bcrypt.compare(password, user.password);
+    const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({
         success: false,
@@ -64,18 +129,15 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    if (user.status_verifikasi !== 'approved') {
-      const message = user.status_verifikasi === 'rejected'
-        ? 'Pendaftaran ditolak. Hubungi sekolah untuk perbaikan data.'
-        : 'Akun Anda masih menunggu persetujuan admin sekolah.';
-      return res.status(403).json({ success: false, message });
-    }
     const token = jwt.sign(
-      { id: user._id, role: user.role, email: user.email, session: sessionStamp(user) },
-      JWT_SECRET, { expiresIn: '7d' }
+      { id: user._id, role: user.role, email: user.email },
+      JWT_SECRET,
+      { expiresIn: '7d' }
     );
-    const safeUser = profileView(user);
-    res.set('Cache-Control', 'private, no-store');
+
+    const safeUser = { ...user };
+    delete safeUser.password;
+
     res.json({
       success: true,
       message: `Selamat datang kembali, ${safeUser.nama_lengkap}!`,
@@ -94,7 +156,8 @@ router.post('/login', async (req, res) => {
 // @route   GET /api/auth/me
 // @desc    Ambil profil user yang sedang login
 router.get('/me', requireAuth, async (req, res) => {
-  const safeUser = profileView(req.user);
+  const safeUser = { ...req.user };
+  delete safeUser.password;
   res.json({
     success: true,
     user: safeUser,
@@ -131,12 +194,12 @@ router.put('/profile', requireAuth, async (req, res) => {
     if (foto_profil) updateFields.foto_profil = foto_profil;
 
     const updated = await users.findByIdAndUpdate(req.user._id, updateFields);
-    const safeUser = profileView(updated);
+    delete updated.password;
 
     res.json({
       success: true,
       message: 'Profil berhasil diperbarui.',
-      user: safeUser,
+      user: updated,
     });
   } catch (err) {
     console.error('Error update profil:', err);
@@ -167,7 +230,6 @@ router.put('/change-password', requireAuth, async (req, res) => {
       });
     }
 
-    validatePassword(new_password, req.user.role);
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(new_password, salt);
 
@@ -178,7 +240,10 @@ router.put('/change-password', requireAuth, async (req, res) => {
       message: 'Password berhasil diubah. Silakan gunakan password baru pada sesi berikutnya.',
     });
   } catch (err) {
-    accountError(res, err);
+    res.status(500).json({
+      success: false,
+      message: 'Gagal mengubah password.',
+    });
   }
 });
 

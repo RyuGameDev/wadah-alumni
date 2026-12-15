@@ -7,14 +7,13 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node seed/seedData.js",
-    "import:sql": "node seed/importSql.js",
-    "test": "node tests/runAllTests.js && node tests/donationHistory.test.js && node tests/accounts.test.js"
+    "test": "node tests/runAllTests.js"
   },
   "keywords": [
     "tracer-study",
     "alumni",
     "sma-pgri-2-jombang",
-    "mysql",
+    "mongodb",
     "telegram-storage"
   ],
   "author": "SMA PGRI 2 Jombang",
@@ -28,7 +27,7 @@
     "express-rate-limit": "^8.7.0",
     "form-data": "^4.0.1",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^1.4.5-lts.1",
-    "mysql2": "^3.26.6"
+    "mongoose": "^8.9.5",
+    "multer": "^1.4.5-lts.1"
   }
 }

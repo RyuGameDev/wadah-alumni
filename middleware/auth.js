@@ -1,15 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { users } = require('../config/dataStore');
 
-const { JWT_SECRET, sessionStamp } = require('../config/session');
-
-async function authenticatedUser(token) {
-  const decoded = jwt.verify(token, JWT_SECRET);
-  const user = await users.findById(decoded.id);
-  if (!user || user.status_verifikasi !== 'approved' || decoded.role !== user.role ||
-      decoded.session !== sessionStamp(user)) return null;
-  return user;
-}
+const JWT_SECRET = process.env.JWT_SECRET || 'grida_joe_super_secret_jwt_key_2026_smapgri2jombang';
 
 async function requireAuth(req, res, next) {
   try {
@@ -22,7 +14,9 @@ async function requireAuth(req, res, next) {
     }
 
     const token = authHeader.split(' ')[1];
-    const user = await authenticatedUser(token);
+    const decoded = jwt.verify(token, JWT_SECRET);
+
+    const user = await users.findById(decoded.id);
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -30,7 +24,6 @@ async function requireAuth(req, res, next) {
       });
     }
 
-    res.set('Cache-Control', 'private, no-store');
     req.user = user;
     next();
   } catch (err) {
@@ -54,7 +47,6 @@ function requireAdmin(req, res, next) {
 }
 
 module.exports = {
-  authenticatedUser,
   requireAuth,
   requireAdmin,
 };

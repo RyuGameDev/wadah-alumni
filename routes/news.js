@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const { news } = require('../config/dataStore');
 const { requireAdmin } = require('../middleware/auth');
 
@@ -59,8 +60,8 @@ router.get('/:idOrSlug', async (req, res) => {
     // 1. Cari berdasarkan slug terlebih dahulu (paling sering dipakai di router #berita/:slug)
     article = await news.findOne({ slug: param });
 
-    // 2. Fallback jika param adalah ID artikel
-    if (!article && /^[a-f0-9]{24}$/i.test(param)) {
+    // 2. Fallback jika param adalah ID MongoDB ObjectId yang valid
+    if (!article && mongoose.Types.ObjectId.isValid(param)) {
       article = await news.findById(param);
     }
 

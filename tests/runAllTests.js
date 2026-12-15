@@ -5,15 +5,7 @@
  * ============================================================
  */
 
-const fs = require('node:fs');
-const path = require('node:path');
-const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'grida-api-'));
-process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
-Object.assign(process.env, {
-  DOTENV_CONFIG_PATH: path.join(root, 'no-env'), PORTAL_STORAGE_DIR: root,
-  DB_HOST: '', DB_NAME: '', DB_USER: '', DB_PASSWORD: '', NODE_ENV: 'test', VERCEL: '',
-  TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '',
-});
+require('dotenv').config();
 const http = require('http');
 const axios = require('axios');
 const FormData = require('form-data');

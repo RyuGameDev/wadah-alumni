@@ -1,52 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { users, tracerStudies, news, donations, careers, forums } = require('../config/dataStore');
-const { adminView } = require('../config/accounts');
 const { requireAdmin } = require('../middleware/auth');
-const { pipeline } = require('node:stream/promises');
-const { locateProof, openProof, fileTypes } = require('../config/donationProofs');
 
 // Seluruh rute admin wajib berstatus Admin
-router.use((_req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); }, requireAdmin);
-
-router.use('/accounts', require('./accounts'));
-
-router.get('/donations/history', async (req, res) => {
-  try {
-    const pageSize = 20;
-    const programs = await donations.find({});
-    const rows = programs.flatMap(p => (p.donatur || []).map((row, index) => ({
-      program: p.judul, nama: row.nama, angkatan: row.angkatan, nominal: row.nominal,
-      status: row.status, tanggal: row.tanggal,
-      bukti: locateProof(row) ? `/api/admin/donations/${p._id}/proofs/${index}` : null,
-    })));
-    const timestamp = v => new Date(v || 0).getTime() || 0;
-    rows.reverse().sort((a, b) => timestamp(b.tanggal) - timestamp(a.tanggal));
-    const pages = Math.max(1, Math.ceil(rows.length / pageSize));
-    const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
-    res.json({ success: true, total: rows.length, page, pages, data: rows.slice((page - 1) * pageSize, page * pageSize) });
-  } catch {
-    res.status(500).json({ success: false, message: 'Riwayat donasi belum dapat dimuat.' });
-  }
-});
-
-router.get('/donations/:id/proofs/:index', async (req, res) => {
-  try {
-    const program = await donations.findById(req.params.id);
-    const row = /^\d+$/.test(req.params.index) && program?.donatur?.[Number(req.params.index)];
-    const location = row && locateProof(row);
-    const file = location && await openProof(location);
-    if (!file) return res.sendStatus(404);
-    res.set({
-      'Content-Type': fileTypes[file.ext] || 'application/octet-stream',
-      'Content-Disposition': `attachment; filename="bukti-transfer.${file.ext}"`,
-      'X-Content-Type-Options': 'nosniff',
-    });
-    await pipeline(file.stream, res);
-  } catch {
-    if (!res.headersSent) res.sendStatus(404);
-  }
-});
+router.use(requireAdmin);
 
 // @route   GET /api/admin/dashboard
 // @desc    Statistik lengkap untuk dashboard admin
@@ -97,7 +55,7 @@ router.get('/dashboard', async (req, res) => {
           cari_kerja: cariKerja,
           lainnya,
         },
-        recent_pending: pendingAlumni.slice(0, 5).map(adminView),
+        recent_pending: pendingAlumni.slice(0, 5),
       },
     });
   } catch (err) {
@@ -134,7 +92,11 @@ router.get('/alumni', async (req, res) => {
     }
 
     const items = await users.find(filter, { createdAt: -1 });
-    const safeItems = items.map(adminView);
+    const safeItems = items.map(u => {
+      const copy = { ...u };
+      delete copy.password;
+      return copy;
+    });
 
     res.json({
       success: true,
@@ -165,7 +127,7 @@ router.put('/alumni/:id/verify', async (req, res) => {
     const updated = await users.findByIdAndUpdate(req.params.id, {
       status_verifikasi,
       catatan_verifikasi: catatan_verifikasi || '',
-    }, { role: 'alumni' });
+    });
 
     if (!updated) {
       return res.status(404).json({ success: false, message: 'Alumni tidak ditemukan.' });
@@ -173,9 +135,8 @@ router.put('/alumni/:id/verify', async (req, res) => {
 
     res.json({
       success: true,
-      message: { approved: 'Akun alumni disetujui.', rejected: 'Akses alumni ditolak.',
-        pending: 'Akun menunggu pemeriksaan.' }[status_verifikasi],
-      data: adminView(updated),
+      message: `Status alumni berhasil diperbarui menjadi ${status_verifikasi.toUpperCase()}.`,
+      data: updated,
     });
   } catch (err) {
     res.status(500).json({
@@ -189,8 +150,11 @@ router.put('/alumni/:id/verify', async (req, res) => {
 // @desc    Hapus data akun alumni dan tracer studynya
 router.delete('/alumni/:id', async (req, res) => {
   try {
-    const deleted = await users.findByIdAndDelete(req.params.id, { role: 'alumni', actorId: req.user._id });
-    if (!deleted) return res.status(404).json({ success: false, message: 'Alumni tidak ditemukan.' });
+    await users.findByIdAndDelete(req.params.id);
+    const userTracers = await tracerStudies.find({ user_id: req.params.id });
+    for (const t of userTracers) {
+      await tracerStudies.findByIdAndDelete(t._id);
+    }
 
     res.json({
       success: true,

@@ -1,5 +1,7 @@
 const rateLimit = require('express-rate-limit');
-const { authenticatedUser } = require('./auth');
+const jwt = require('jsonwebtoken');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'grida_joe_super_secret_jwt_key_2026_smapgri2jombang';
 
 /**
  * Rate Limiter Khusus Unggah Berkas Tamu (Unauthenticated)
@@ -12,12 +14,16 @@ const unauthenticatedUploadLimiter = rateLimit({
   max: 5, // Maksimal 5 upload per IP dalam window 30 menit
   standardHeaders: false, // Sembunyikan header RateLimit-*
   legacyHeaders: false, // Sembunyikan header X-RateLimit-*
-  skip: async (req) => {
+  skip: (req) => {
     try {
       const authHeader = req.headers.authorization;
       if (authHeader && authHeader.startsWith('Bearer ')) {
         const token = authHeader.split(' ')[1];
-        return Boolean(await authenticatedUser(token));
+        const decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded && decoded.id) {
+          req.authenticatedUser = decoded;
+          return true; // Lewati pembatasan untuk pengguna login
+        }
       }
     } catch (e) {
       // Token tidak sah / kadaluarsa -> tetap kenai rate limit tamu

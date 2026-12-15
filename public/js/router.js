@@ -120,7 +120,7 @@ const Router = {
       mainContainer.innerHTML = `
         <div class="container section" style="text-align: center;">
           <h2 style="color: var(--danger-primary);">Terjadi Kesalahan</h2>
-          <p style="color: var(--text-muted); margin: 12px 0 24px;">${App.escapeHtml(err.message)}</p>
+          <p style="color: var(--text-muted); margin: 12px 0 24px;">${err.message}</p>
           <button class="btn btn-navy btn-sm" onclick="Router.navigate('home')">Kembali ke Beranda</button>
         </div>
       `;
@@ -191,7 +191,9 @@ const Router = {
                     <i class="fas fa-sign-in-alt"></i> Masuk Akun
                   </button>
                 ` : `
-                  ${App.state.user.role === 'alumni' ? '<a href="#tracer" class="btn btn-primary">Isi Kuesioner Tracer Study</a>' : ''}
+                  <a href="#tracer" class="btn btn-primary">
+                    <i class="fas fa-edit"></i> Isi Kuesioner Tracer Study
+                  </a>
                   <a href="#dashboard" class="btn btn-outline" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25);">
                     <i class="fas fa-user-circle"></i> Dashboard Saya
                   </a>
@@ -203,7 +205,7 @@ const Router = {
               <div class="hero-stats-strip">
                 <div class="hero-stat-item">
                   <div class="hero-stat-icon"><i class="fas fa-graduation-cap"></i></div>
-                  <div><strong>${stats.total_alumni}</strong> Alumni Terdaftar</div>
+                  <div><strong>${stats.total_alumni}+</strong> Alumni Terdaftar</div>
                 </div>
                 <div class="hero-stat-item">
                   <div class="hero-stat-icon"><i class="fas fa-university"></i></div>
@@ -497,7 +499,7 @@ const Router = {
             <div>
               <span class="section-eyebrow">KONTRIBUSI NYATA</span>
               <h2 class="section-title">Program Donasi & <span>Kepedulian Alumni</span></h2>
-              <p class="section-desc">${donationList.length ? 'Pilih program yang ingin Anda dukung.' : 'Sekolah akan membuka program donasi setelah komunitas alumni terbentuk.'}</p>
+              <p class="section-desc">Salurkan kepedulian Anda untuk mendukung beasiswa adik kelas dan renovasi sarana ibadah almamater.</p>
             </div>
             <a href="#donasi" class="btn btn-outline btn-sm">Lihat Semua Program &rarr;</a>
           </div>
@@ -524,7 +526,7 @@ const Router = {
                         <div style="font-weight: 700; color: var(--emerald-primary);">${percent}%</div>
                       </div>
                       <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
-                        Target: Rp ${prog.target_nominal.toLocaleString('id-ID')} • ${prog.jumlah_donatur || 0} donasi tercatat
+                        Target: Rp ${prog.target_nominal.toLocaleString('id-ID')} • ${prog.donatur?.length || 0} Donatur
                       </div>
                     </div>
 
@@ -647,7 +649,7 @@ const Router = {
             </h2>
 
             <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.7; margin-bottom: 28px;">
-              Riwayat studi dan karier alumni SMA PGRI 2 Jombang dilindungi demi menjaga privasi dan keamanan seluruh lulusan. Silakan <strong>masuk ke akun Anda</strong> untuk membuka direktori lengkap.
+              Informasi kontak, riwayat studi, dan karir alumni SMA PGRI 2 Jombang dilindungi demi menjaga privasi dan keamanan seluruh lulusan. Silakan <strong>masuk ke akun Anda</strong> untuk membuka direktori lengkap.
             </p>
 
             <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 30px;">
@@ -659,6 +661,10 @@ const Router = {
               </button>
             </div>
 
+            <div style="background: var(--navy-soft); border-radius: var(--radius-sm); padding: 14px 18px; font-size: 0.8rem; color: var(--navy-medium); text-align: left; border-left: 3px solid var(--gold-primary);">
+              <strong>💡 Belum memiliki akun atau ingin mencoba demo?</strong><br>
+              Gunakan akun demo: <code>admin@smapgri2jombang.sch.id</code> (pass: <code>admin123</code>) atau <code>rizky.pratama@gmail.com</code> (pass: <code>alumni123</code>).
+            </div>
           </div>
         </div>
       `;
@@ -700,7 +706,7 @@ const Router = {
             
             <select id="filter-angkatan" class="form-select" onchange="Router.filterAlumniList()">
               <option value="">Semua Angkatan</option>
-              ${Array.from({ length: 42 }, (_, i) => new Date().getFullYear() - i).map(thn => `<option value="${thn}">Angkatan ${thn}</option>`).join('')}
+              ${Array.from({ length: 42 }, (_, i) => 2026 - i).map(thn => `<option value="${thn}">Angkatan ${thn}</option>`).join('')}
             </select>
 
             <select id="filter-jurusan" class="form-select" onchange="Router.filterAlumniList()">
@@ -752,14 +758,14 @@ const Router = {
 
     return list.map(a => `
       <div class="alumni-card">
-        <img class="alumni-card-avatar" src="${App.escapeHtml(a.foto_profil || '/assets/logo.png')}" alt="${App.escapeHtml(a.nama_lengkap)}">
-        <h4 class="alumni-card-name">${App.escapeHtml(a.nama_lengkap)}</h4>
-        <div class="alumni-card-batch">Lulusan ${App.escapeHtml(a.tahun_lulus)} • ${App.escapeHtml(a.jurusan || 'Alumni')}</div>
+        <img class="alumni-card-avatar" src="${a.foto_profil || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}" alt="${a.nama_lengkap}">
+        <h4 class="alumni-card-name">${a.nama_lengkap}</h4>
+        <div class="alumni-card-batch">Lulusan ${a.tahun_lulus} • ${a.jurusan || 'Alumni'}</div>
         
         <div class="alumni-card-status">
-          <span style="font-size: 0.7rem; text-transform: uppercase; font-weight: 800; color: var(--gold-dark);">${App.escapeHtml(a.status_saat_ini || 'Belum diisi')}</span><br>
-          <strong>${App.escapeHtml(a.nama_instansi_terkini || '—')}</strong>
-          ${a.jabatan_atau_prodi ? `<div style="font-size: 0.72rem; color: var(--text-muted);">${App.escapeHtml(a.jabatan_atau_prodi)}</div>` : ''}
+          <span style="font-size: 0.7rem; text-transform: uppercase; font-weight: 800; color: var(--gold-dark);">${a.status_saat_ini || 'Melanjutkan Studi'}</span><br>
+          <strong>${a.nama_instansi_terkini || 'SMA PGRI 2 Jombang'}</strong>
+          ${a.jabatan_atau_prodi ? `<div style="font-size: 0.72rem; color: var(--text-muted);">${a.jabatan_atau_prodi}</div>` : ''}
         </div>
 
         <div class="alumni-card-actions">
@@ -782,7 +788,7 @@ const Router = {
       if (jurusan && a.jurusan !== jurusan) return false;
       if (status && a.status_saat_ini !== status) return false;
       if (q) {
-        const full = `${App.escapeHtml(a.nama_lengkap)} ${a.nisn} ${a.nama_instansi_terkini || ''} ${a.jabatan_atau_prodi || ''}`.toLowerCase();
+        const full = `${a.nama_lengkap} ${a.nisn} ${a.nama_instansi_terkini || ''} ${a.jabatan_atau_prodi || ''}`.toLowerCase();
         if (!full.includes(q)) return false;
       }
       return true;
@@ -805,21 +811,22 @@ const Router = {
           <button type="button" class="modal-close-btn" onclick="App.closeModal()">&times;</button>
         </div>
         <div class="modal-body" style="text-align: center;">
-          <img src="${App.escapeHtml(a.foto_profil || '/assets/logo.png')}" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin: 0 auto 16px; border: 3px solid var(--gold-primary);">
-          <h3 style="font-family: var(--font-heading); color: var(--navy-primary); margin-bottom: 4px;">${App.escapeHtml(a.nama_lengkap)}</h3>
-          <span class="alumni-card-batch" style="margin-bottom: 16px;">Angkatan ${App.escapeHtml(a.tahun_lulus)} • Jurusan ${App.escapeHtml(a.jurusan)}</span>
+          <img src="${a.foto_profil}" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin: 0 auto 16px; border: 3px solid var(--gold-primary);">
+          <h3 style="font-family: var(--font-heading); color: var(--navy-primary); margin-bottom: 4px;">${a.nama_lengkap}</h3>
+          <span class="alumni-card-batch" style="margin-bottom: 16px;">Angkatan ${a.tahun_lulus} • Jurusan ${a.jurusan}</span>
           
           <div style="background: var(--bg-main); border-radius: var(--radius-md); padding: 18px; text-align: left; margin: 16px 0; font-size: 0.85rem; display: flex; flex-direction: column; gap: 10px;">
-            <div><strong>Status Terkini:</strong> ${App.escapeHtml(a.status_saat_ini || 'Belum diisi')}</div>
-            <div><strong>Instansi / Kampus:</strong> ${App.escapeHtml(a.nama_instansi_terkini || '-')}</div>
-            ${a.jabatan_atau_prodi ? `<div><strong>Jabatan / Program Studi:</strong> ${App.escapeHtml(a.jabatan_atau_prodi)}</div>` : ''}
-            ${a.alamat ? `<div><strong>Domisili:</strong> ${App.escapeHtml(a.alamat)}</div>` : ''}
-            ${a.bio ? `<div><strong>Tentang:</strong> <em>"${App.escapeHtml(a.bio)}"</em></div>` : ''}
+            <div><strong>Status Terkini:</strong> ${a.status_saat_ini}</div>
+            <div><strong>Instansi / Kampus:</strong> ${a.nama_instansi_terkini || '-'}</div>
+            ${a.jabatan_atau_prodi ? `<div><strong>Jabatan / Program Studi:</strong> ${a.jabatan_atau_prodi}</div>` : ''}
+            ${a.alamat ? `<div><strong>Domisili:</strong> ${a.alamat}</div>` : ''}
+            ${a.bio ? `<div><strong>Tentang:</strong> <em>"${a.bio}"</em></div>` : ''}
           </div>
 
           <div style="display: flex; justify-content: center; gap: 12px; margin-top: 10px;">
-            ${/^https?:\/\//i.test(a.linkedin) ? `<a href="${App.escapeHtml(a.linkedin)}" target="_blank" class="btn btn-outline btn-sm"><i class="fab fa-linkedin"></i> LinkedIn</a>` : ''}
-            ${/^https?:\/\//i.test(a.instagram) ? `<a href="${App.escapeHtml(a.instagram)}" target="_blank" class="btn btn-outline btn-sm"><i class="fab fa-instagram"></i> Instagram</a>` : ''}
+            ${a.linkedin ? `<a href="${a.linkedin}" target="_blank" class="btn btn-outline btn-sm"><i class="fab fa-linkedin"></i> LinkedIn</a>` : ''}
+            ${a.instagram ? `<a href="${a.instagram}" target="_blank" class="btn btn-outline btn-sm"><i class="fab fa-instagram"></i> Instagram</a>` : ''}
+            ${a.no_telepon ? `<a href="https://wa.me/${a.no_telepon.replace(/\D/g,'')}" target="_blank" class="btn btn-primary btn-sm"><i class="fab fa-whatsapp"></i> Hubungi WA</a>` : ''}
           </div>
         </div>
         <div class="modal-footer">
@@ -1032,7 +1039,6 @@ const Router = {
         </div>
 
         <div class="cards-grid">
-          ${donations.length ? '' : '<p class="section-desc">Belum ada program donasi yang dibuka sekolah.</p>'}
           ${donations.map(prog => {
             const percent = Math.min(100, Math.round((prog.terkumpul / prog.target_nominal) * 100));
             return `
@@ -1054,13 +1060,14 @@ const Router = {
                       <div style="font-weight: 700; color: var(--emerald-primary);">${percent}%</div>
                     </div>
                     <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
-                      Target: Rp ${prog.target_nominal.toLocaleString('id-ID')} • ${prog.jumlah_donatur || 0} donasi tercatat
+                      Target: Rp ${prog.target_nominal.toLocaleString('id-ID')} • ${prog.donatur?.length || 0} Donatur
                     </div>
                   </div>
 
                   <div style="background: var(--navy-soft); padding: 12px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 0.75rem;">
                     <strong>Rekening Transfer:</strong><br>
-                    ${this.donationAccount(prog.rekening_tujuan)}
+                    ${prog.rekening_tujuan?.bank || 'Bank Jatim'} - <code>${prog.rekening_tujuan?.nomor_rekening || '011-2053-9726'}</code><br>
+                    a.n. ${prog.rekening_tujuan?.atas_nama || 'Ikatan Alumni SMA PGRI 2 Jombang'}
                   </div>
 
                   <div class="card-footer-action">
@@ -1111,10 +1118,10 @@ const Router = {
           <div style="background: var(--navy-soft); padding: 14px; border-radius: var(--radius-md); border: 1px solid rgba(14, 82, 127, 0.15);">
             <label style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 8px; color: var(--navy-primary);">Info Rekening Tujuan Transfer</label>
             <div class="form-grid-2" style="margin-bottom: 8px;">
-              <input type="text" name="bank" class="form-control" placeholder="Nama Bank" required>
-              <input type="text" name="nomor_rekening" class="form-control" placeholder="Nomor Rekening" required>
+              <input type="text" name="bank" class="form-control" value="Bank Jatim / BSI" placeholder="Nama Bank" required>
+              <input type="text" name="nomor_rekening" class="form-control" value="011-2053-9726" placeholder="Nomor Rekening" required>
             </div>
-            <input type="text" name="atas_nama" class="form-control" placeholder="Atas Nama Rekening" required>
+            <input type="text" name="atas_nama" class="form-control" value="Ikatan Alumni SMA PGRI 2 Jombang" placeholder="Atas Nama Rekening" required>
           </div>
           <div>
             <label style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 6px; color: var(--navy-primary);">Deskripsi Program & Tujuan Penggunaan *</label>
@@ -1178,30 +1185,17 @@ const Router = {
   },
 
   async deleteDonationProgram(id) {
-    if (!confirm('Hapus program dari halaman publik? Jika sudah ada konfirmasi, riwayatnya akan diarsipkan untuk admin.')) return;
+    if (!confirm('Apakah Anda yakin ingin menghapus program donasi ini?')) return;
     try {
-      const result = await App.apiRequest(`/api/donations/${id}`, { method: 'DELETE' });
-      App.showToast(result.message, 'success');
+      await App.apiRequest(`/api/donations/${id}`, { method: 'DELETE' });
+      App.showToast('Program donasi berhasil dihapus.', 'success');
       this.handleRoute();
     } catch (err) {
       App.showToast(err.message, 'error');
     }
   },
 
-  donationAccount(account) {
-    if (!account?.nomor_rekening) return 'Rekening belum tersedia. Hubungi pihak sekolah.';
-    return `${App.escapeHtml(account.bank)} · <code>${App.escapeHtml(account.nomor_rekening)}</code><br>
-      a.n. ${App.escapeHtml(account.atas_nama || '—')}`;
-  },
-
-  async openDonationModal(id) {
-    let program;
-    try {
-      program = (await App.apiRequest(`/api/donations/${id}`, {}, true)).data;
-    } catch (err) {
-      App.showToast('Rincian program belum dapat dimuat.', 'error');
-      return;
-    }
+  openDonationModal(id) {
     App.openModal(`
       <div class="modal-header">
         <h3 class="modal-title">Konfirmasi Donasi Alumni</h3>
@@ -1210,12 +1204,13 @@ const Router = {
       <form onsubmit="Router.handleDonationSubmit(event, '${id}')">
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; max-height: 70vh; overflow-y: auto;">
           <div style="background: var(--navy-soft); padding: 14px; border-radius: var(--radius-md); font-size: 0.8125rem;">
-            <strong>${App.escapeHtml(program.judul)}</strong><br>
-            ${this.donationAccount(program.rekening_tujuan)}
+            <strong>Rekening Resmi Ikatan Alumni:</strong><br>
+            Bank Jatim / BSI : <code>011-2053-9726</code><br>
+            a.n. Ikatan Alumni SMA PGRI 2 Jombang
           </div>
           <div>
-            <label for="donor-name" style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 6px; color: var(--navy-primary);">Nama Donatur (opsional)</label>
-            <input type="text" id="donor-name" name="nama" class="form-control" value="${App.escapeHtml(App.state.user?.nama_lengkap)}" placeholder="Kosongkan untuk menyumbang secara anonim">
+            <label style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 6px; color: var(--navy-primary);">Nama Donatur *</label>
+            <input type="text" name="nama" class="form-control" value="${App.state.user?.nama_lengkap || ''}" placeholder="Nama Anda atau kosongkan untuk Hamba Allah">
           </div>
           <div class="form-grid-2">
             <div>
@@ -1232,9 +1227,9 @@ const Router = {
             <textarea name="pesan_doa" class="form-control" rows="3" placeholder="Tuliskan doa atau pesan untuk almamater dan adik kelas tercinta..."></textarea>
           </div>
           <div>
-            <label for="donation-proof-input" style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 6px; color: var(--navy-primary);">Bukti transfer (opsional)</label>
-            <input type="file" id="donation-proof-input" class="form-control" accept="image/jpeg,image/png,application/pdf">
-            <small style="color: var(--text-muted); font-size: 0.75rem;">JPG atau PNG hingga 10 MB, atau PDF hingga 20 MB. Hanya admin sekolah yang dapat mengunduh bukti ini.</small>
+            <label style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 6px; color: var(--navy-primary);">Bukti Transfer (Format JPG/PNG/PDF, Maks. 20MB)</label>
+            <input type="file" id="donation-proof-input" class="form-control" accept="image/*,application/pdf">
+            <small style="color: var(--text-muted); font-size: 0.72rem; display: block; margin-top: 4px;">Dapat berupa tangkapan layar (screenshot) transfer atau PDF mutasi.</small>
           </div>
         </div>
         <div class="modal-footer">
@@ -1255,16 +1250,27 @@ const Router = {
       submitBtn.disabled = true;
       submitBtn.innerText = 'Memproses...';
 
-      const fields = new FormData(form);
-      const file = fileInput.files[0];
-      if (file) {
-        if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) throw new Error('Pilih berkas JPG, PNG, atau PDF.');
-        const maxMB = file.type === 'application/pdf' ? 20 : 10;
-        if (file.size > maxMB * 1024 * 1024) throw new Error(`Ukuran berkas maksimal ${maxMB} MB.`);
-        fields.append('bukti', file);
+      let proofUrl = '';
+      let telegramFileId = '';
+
+      if (fileInput && fileInput.files.length > 0) {
+        submitBtn.innerText = 'Mengunggah bukti transfer...';
+        const uploadResult = await App.uploadFile(fileInput.files[0]);
+        proofUrl = uploadResult.url;
+        telegramFileId = uploadResult.fileId || '';
       }
-      const body = file ? fields : JSON.stringify(Object.fromEntries(fields));
-      await App.apiRequest(`/api/donations/${id}/donate`, { method: 'POST', body });
+
+      await App.apiRequest(`/api/donations/${id}/donate`, {
+        method: 'POST',
+        body: JSON.stringify({
+          nama: form.nama.value,
+          angkatan: form.angkatan.value,
+          nominal: form.nominal.value,
+          pesan_doa: form.pesan_doa.value,
+          bukti_transfer: proofUrl || undefined,
+          telegram_file_id: telegramFileId || undefined,
+        }),
+      });
 
       App.closeModal();
       App.showToast('Donasi Anda berhasil dicatat! Terima kasih atas kontribusi terbaik Anda.', 'success');
@@ -1309,32 +1315,32 @@ const Router = {
           ${careerList.map(item => `
             <div class="card-item">
               <div style="padding: 24px 24px 0; display: flex; align-items: center; gap: 14px;">
-                <img src="${App.escapeHtml(item.logo_perusahaan)}" style="width: 50px; height: 50px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border-color);">
+                <img src="${item.logo_perusahaan}" style="width: 50px; height: 50px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border-color);">
                 <div>
-                  <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; color: var(--navy-primary); margin-bottom: 2px;">${App.escapeHtml(item.posisi)}</h3>
-                  <div style="font-size: 0.8125rem; font-weight: 600; color: var(--text-muted);">${App.escapeHtml(item.perusahaan)}</div>
+                  <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; color: var(--navy-primary); margin-bottom: 2px;">${item.posisi}</h3>
+                  <div style="font-size: 0.8125rem; font-weight: 600; color: var(--text-muted);">${item.perusahaan}</div>
                 </div>
               </div>
 
               <div class="card-body">
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
-                  <span class="alumni-card-batch" style="margin: 0; background: var(--navy-soft);">${App.escapeHtml(item.tipe_pekerjaan)}</span>
-                  <span class="alumni-card-batch" style="margin: 0; background: var(--gold-soft); color: var(--gold-dark);"><i class="fas fa-map-marker-alt"></i> ${App.escapeHtml(item.lokasi)}</span>
+                  <span class="alumni-card-batch" style="margin: 0; background: var(--navy-soft);">${item.tipe_pekerjaan}</span>
+                  <span class="alumni-card-batch" style="margin: 0; background: var(--gold-soft); color: var(--gold-dark);"><i class="fas fa-map-marker-alt"></i> ${item.lokasi}</span>
                 </div>
 
                 <div style="font-size: 0.8125rem; font-weight: 700; color: var(--emerald-primary); margin-bottom: 12px;">
-                  Gaji: ${App.escapeHtml(item.rentang_gaji)}
+                  Gaji: ${item.rentang_gaji}
                 </div>
 
-                <p class="card-desc" style="font-size: 0.8125rem;">${App.escapeHtml(item.deskripsi.substring(0, 130))}...</p>
+                <p class="card-desc" style="font-size: 0.8125rem;">${item.deskripsi.substring(0, 130)}...</p>
 
                 <div style="background: var(--bg-main); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 0.75rem; margin-bottom: 16px;">
                   <strong>Kontak / Cara Melamar:</strong><br>
-                  <code>${App.escapeHtml(item.kontak_lamaran)}</code>
+                  <code>${item.kontak_lamaran}</code>
                 </div>
 
                 <div class="card-footer-action">
-                  <small style="color: var(--text-muted); font-size: 0.72rem;">Diposting oleh: ${App.escapeHtml(item.diposting_oleh)}</small>
+                  <small style="color: var(--text-muted); font-size: 0.72rem;">Diposting oleh: ${item.diposting_oleh}</small>
                   <button class="btn btn-navy btn-sm" onclick="Router.openCareerDetailModal('${item._id}')">Detail Lowongan</button>
                 </div>
               </div>
@@ -1442,27 +1448,27 @@ const Router = {
         </div>
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; max-height: 70vh; overflow-y: auto;">
           <div style="display: flex; align-items: center; gap: 14px;">
-            <img src="${App.escapeHtml(c.logo_perusahaan)}" style="width: 60px; height: 60px; border-radius: 12px; object-fit: cover;">
+            <img src="${c.logo_perusahaan}" style="width: 60px; height: 60px; border-radius: 12px; object-fit: cover;">
             <div>
-              <h3 style="font-family: var(--font-heading); color: var(--navy-primary); font-size: 1.3rem;">${App.escapeHtml(c.posisi)}</h3>
-              <div style="font-weight: 700; color: var(--text-muted);">${App.escapeHtml(c.perusahaan)} • ${App.escapeHtml(c.lokasi)}</div>
-              <span class="alumni-card-batch" style="margin-top: 6px;">${App.escapeHtml(c.tipe_pekerjaan)} • ${App.escapeHtml(c.rentang_gaji)}</span>
+              <h3 style="font-family: var(--font-heading); color: var(--navy-primary); font-size: 1.3rem;">${c.posisi}</h3>
+              <div style="font-weight: 700; color: var(--text-muted);">${c.perusahaan} • ${c.lokasi}</div>
+              <span class="alumni-card-batch" style="margin-top: 6px;">${c.tipe_pekerjaan} • ${c.rentang_gaji}</span>
             </div>
           </div>
 
           <div style="margin-top: 10px;">
             <h4 style="font-size: 0.95rem; color: var(--navy-primary); margin-bottom: 6px;">Deskripsi Tugas:</h4>
-            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7; white-space: pre-line;">${App.escapeHtml(c.deskripsi)}</p>
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7; white-space: pre-line;">${c.deskripsi}</p>
           </div>
 
           <div>
             <h4 style="font-size: 0.95rem; color: var(--navy-primary); margin-bottom: 6px;">Kualifikasi:</h4>
-            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7; white-space: pre-line;">${App.escapeHtml(c.kualifikasi)}</p>
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7; white-space: pre-line;">${c.kualifikasi}</p>
           </div>
 
           <div style="background: var(--navy-soft); padding: 14px; border-radius: var(--radius-md); font-size: 0.85rem;">
             <strong>Kirimkan Lamaran / Hubungi:</strong><br>
-            <span style="font-weight: 700; color: var(--navy-primary);">${App.escapeHtml(c.kontak_lamaran)}</span>
+            <span style="font-weight: 700; color: var(--navy-primary);">${c.kontak_lamaran}</span>
           </div>
         </div>
         <div class="modal-footer">
@@ -1489,26 +1495,26 @@ const Router = {
             <a href="#forum" class="btn btn-outline btn-sm" style="margin-bottom: 20px;">&larr; Kembali ke Forum</a>
             
             <div style="background: #ffffff; padding: 32px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-md); margin-bottom: 24px;">
-              <span class="alumni-card-batch" style="margin-bottom: 10px;">${App.escapeHtml(t.kategori)}</span>
+              <span class="alumni-card-batch" style="margin-bottom: 10px;">${t.kategori}</span>
               <h1 style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 800; color: var(--navy-primary); margin-bottom: 14px;">
-                ${App.escapeHtml(t.judul)}
+                ${t.judul}
               </h1>
 
               <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
-                <img src="${App.escapeHtml(t.author_foto || '/assets/logo.png')}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                <img src="${t.author_foto || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
                 <div>
-                  <strong style="display: block; font-size: 0.875rem; color: var(--navy-primary);">${App.escapeHtml(t.author_nama)}</strong>
-                  <span style="font-size: 0.72rem; color: var(--text-muted);">${App.escapeHtml(t.author_angkatan)} • ${new Date(t.createdAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</span>
+                  <strong style="display: block; font-size: 0.875rem; color: var(--navy-primary);">${t.author_nama}</strong>
+                  <span style="font-size: 0.72rem; color: var(--text-muted);">${t.author_angkatan} • ${new Date(t.createdAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</span>
                 </div>
               </div>
 
               <div style="font-size: 0.95rem; line-height: 1.8; color: #1e293b; white-space: pre-line; margin-bottom: 20px;">
-                ${App.escapeHtml(t.konten)}
+                ${t.konten}
               </div>
 
               ${t.lampiran_gambar ? `
                 <div style="border-radius: var(--radius-md); overflow: hidden; margin-bottom: 20px;">
-                  <img src="${App.escapeHtml(t.lampiran_gambar)}" alt="Lampiran" style="max-height: 400px; width: 100%; object-fit: cover;">
+                  <img src="${t.lampiran_gambar}" alt="Lampiran" style="max-height: 400px; width: 100%; object-fit: cover;">
                 </div>
               ` : ''}
 
@@ -1529,13 +1535,13 @@ const Router = {
               <div style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px;">
                 ${(t.komentar || []).map(c => `
                   <div style="display: flex; gap: 14px; background: var(--bg-main); padding: 16px; border-radius: var(--radius-md);">
-                    <img src="${App.escapeHtml(c.author_foto || '/assets/logo.png')}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                    <img src="${c.author_foto || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
                     <div style="flex: 1;">
                       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                        <strong style="font-size: 0.85rem; color: var(--navy-primary);">${App.escapeHtml(c.author_nama)} <small style="font-weight: 500; color: var(--text-muted);">(${App.escapeHtml(c.author_angkatan)})</small></strong>
+                        <strong style="font-size: 0.85rem; color: var(--navy-primary);">${c.author_nama} <small style="font-weight: 500; color: var(--text-muted);">(${c.author_angkatan})</small></strong>
                         <small style="color: var(--text-light); font-size: 0.7rem;">${new Date(c.tanggal).toLocaleDateString('id-ID')}</small>
                       </div>
-                      <p style="font-size: 0.85rem; color: var(--text-main); line-height: 1.6;">${App.escapeHtml(c.konten)}</p>
+                      <p style="font-size: 0.85rem; color: var(--text-main); line-height: 1.6;">${c.konten}</p>
                     </div>
                   </div>
                 `).join('')}
@@ -1592,15 +1598,15 @@ const Router = {
           ${topics.map(t => `
             <div class="card-item" style="padding: 24px; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
               <div style="flex: 1; min-width: 280px;">
-                <span class="alumni-card-batch" style="margin-bottom: 8px;">${App.escapeHtml(t.kategori)}</span>
+                <span class="alumni-card-batch" style="margin-bottom: 8px;">${t.kategori}</span>
                 <h3 style="font-family: var(--font-heading); font-size: 1.2rem; margin-bottom: 6px;">
-                  <a href="#forum/${t._id}" style="color: var(--navy-primary);">${App.escapeHtml(t.judul)}</a>
+                  <a href="#forum/${t._id}" style="color: var(--navy-primary);">${t.judul}</a>
                 </h3>
                 <p style="font-size: 0.825rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px;">
-                  ${App.escapeHtml(t.konten.substring(0, 160))}...
+                  ${t.konten.substring(0, 160)}...
                 </p>
                 <div style="display: flex; align-items: center; gap: 12px; font-size: 0.75rem; color: var(--text-muted);">
-                  <span><i class="far fa-user"></i> ${App.escapeHtml(t.author_nama)} (${App.escapeHtml(t.author_angkatan)})</span>
+                  <span><i class="far fa-user"></i> ${t.author_nama} (${t.author_angkatan})</span>
                   <span><i class="far fa-calendar"></i> ${new Date(t.createdAt).toLocaleDateString('id-ID')}</span>
                 </div>
               </div>
@@ -1747,15 +1753,6 @@ const Router = {
           <button class="btn btn-primary" onclick="App.openLoginModal()"><i class="fas fa-sign-in-alt"></i> Masuk Akun</button>
         </div>
       `;
-      return;
-    }
-
-    if (App.state.user.role !== 'alumni') {
-      container.innerHTML = `<div class="container section">
-        <h2 class="section-title">Tracer Study Alumni</h2>
-        <p class="section-desc">Kuesioner ini tersedia untuk akun alumni yang sudah disetujui sekolah.</p>
-        <a class="btn btn-navy btn-sm" href="#dashboard">Kembali ke profil</a>
-      </div>`;
       return;
     }
 
@@ -1976,22 +1973,20 @@ const Router = {
     }
 
     const u = App.state.user;
-    const isAlumni = u.role === 'alumni';
-    const tracer = isAlumni ? (await App.apiRequest('/api/alumni/tracer/me')).data : null;
-    const label = isAlumni ? `Angkatan ${u.tahun_lulus} • ${u.jurusan || 'Alumni'}`
-      : u.role === 'siswa' ? 'Siswa' : 'Administrator';
+    const tracerRes = await App.apiRequest('/api/alumni/tracer/me');
+    const tracer = tracerRes.data;
 
     container.innerHTML = `
       <div class="container section">
         <div class="dashboard-grid">
           <!-- Sidebar Profil -->
           <div style="background: #ffffff; padding: 28px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); text-align: center;">
-            <img src="${App.escapeHtml(u.foto_profil || '/assets/logo.png')}" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin: 0 auto 16px; border: 3px solid var(--gold-primary);">
-            <h3 style="font-family: var(--font-heading); color: var(--navy-primary); font-size: 1.25rem;">${App.escapeHtml(u.nama_lengkap)}</h3>
-            <span class="alumni-card-batch" style="margin-bottom: 14px;">${App.escapeHtml(label)}</span>
+            <img src="${u.foto_profil || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin: 0 auto 16px; border: 3px solid var(--gold-primary);">
+            <h3 style="font-family: var(--font-heading); color: var(--navy-primary); font-size: 1.25rem;">${u.nama_lengkap}</h3>
+            <span class="alumni-card-batch" style="margin-bottom: 14px;">Angkatan ${u.tahun_lulus} • ${u.jurusan}</span>
             <div style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 16px;">
-              ${u.role !== 'admin' ? `<strong>NISN:</strong> ${App.escapeHtml(u.nisn)}<br>` : ''}
-              <strong>Email:</strong> ${App.escapeHtml(u.email)}
+              <strong>NISN:</strong> ${u.nisn}<br>
+              <strong>Email:</strong> ${u.email}
             </div>
             <button class="btn btn-outline btn-sm" style="width: 100%;" onclick="Router.openEditProfileModal()">
               <i class="fas fa-user-edit"></i> Edit Profil Saya
@@ -2000,7 +1995,6 @@ const Router = {
 
           <!-- Main Dashboard Content -->
           <div style="display: flex; flex-direction: column; gap: 24px;">
-            ${isAlumni ? `
             <!-- Status Tracer Card -->
             <div style="background: #ffffff; padding: 28px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
               <div>
@@ -2023,18 +2017,14 @@ const Router = {
               <div class="form-grid-2" style="font-size: 0.875rem;">
                 <div style="background: var(--bg-main); padding: 14px; border-radius: var(--radius-sm);">
                   <span style="color: var(--text-muted); font-size: 0.75rem;">Aktivitas:</span>
-                  <div style="font-weight: 700; color: var(--navy-primary);">${App.escapeHtml(u.status_saat_ini || 'Belum diisi')}</div>
+                  <div style="font-weight: 700; color: var(--navy-primary);">${u.status_saat_ini || 'Belum diisi'}</div>
                 </div>
                 <div style="background: var(--bg-main); padding: 14px; border-radius: var(--radius-sm);">
                   <span style="color: var(--text-muted); font-size: 0.75rem;">Nama Kampus / Instansi:</span>
-                  <div style="font-weight: 700; color: var(--navy-primary);">${App.escapeHtml(u.nama_instansi_terkini || '-')}</div>
+                  <div style="font-weight: 700; color: var(--navy-primary);">${u.nama_instansi_terkini || '-'}</div>
                 </div>
               </div>
             </div>
-            ` : `<div class="history-card"><div class="table-card-header"><div>
-              <h3>${u.role === 'admin' ? 'Administrasi sekolah' : 'Akun siswa aktif'}</h3>
-              <p>${u.role === 'admin' ? 'Kelola akun dan verifikasi pendaftaran di panel admin.' : 'Profil Anda akan muncul di direktori alumni setelah sekolah mencatat kelulusan Anda.'}</p>
-            </div><a href="${u.role === 'admin' ? '#admin' : '#alumni'}" class="btn btn-navy btn-sm">${u.role === 'admin' ? 'Panel admin' : 'Cari alumni'}</a></div></div>`}
           </div>
         </div>
       </div>
@@ -2045,38 +2035,38 @@ const Router = {
     const u = App.state.user;
     App.openModal(`
       <div class="modal-header">
-        <h3 class="modal-title">Edit Profil Saya</h3>
+        <h3 class="modal-title">Edit Profil Alumni</h3>
         <button type="button" class="modal-close-btn" onclick="App.closeModal()">&times;</button>
       </div>
       <form onsubmit="Router.handleEditProfileSubmit(event)">
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px; max-height: 70vh; overflow-y: auto;">
           <div>
             <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">Nama Lengkap</label>
-            <input type="text" name="nama_lengkap" class="form-control" value="${App.escapeHtml(u.nama_lengkap)}" required>
+            <input type="text" name="nama_lengkap" class="form-control" value="${u.nama_lengkap}" required>
           </div>
           <div class="form-grid-2">
             <div>
-              <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">Nomor WhatsApp baru (khusus admin)</label>
-              <input type="text" name="no_telepon" class="form-control" placeholder="Kosongkan jika tetap">
+              <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">No. WhatsApp</label>
+              <input type="text" name="no_telepon" class="form-control" value="${u.no_telepon || ''}">
             </div>
             <div>
               <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">Kota Domisili</label>
-              <input type="text" name="alamat" class="form-control" value="${App.escapeHtml(u.alamat || '')}">
+              <input type="text" name="alamat" class="form-control" value="${u.alamat || ''}">
             </div>
           </div>
           <div class="form-grid-2">
             <div>
               <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">Link LinkedIn</label>
-              <input type="text" name="linkedin" class="form-control" value="${App.escapeHtml(u.linkedin || '')}">
+              <input type="text" name="linkedin" class="form-control" value="${u.linkedin || ''}">
             </div>
             <div>
               <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">Link Instagram</label>
-              <input type="text" name="instagram" class="form-control" value="${App.escapeHtml(u.instagram || '')}">
+              <input type="text" name="instagram" class="form-control" value="${u.instagram || ''}">
             </div>
           </div>
           <div>
             <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">Bio Singkat</label>
-            <textarea name="bio" class="form-control" rows="2">${App.escapeHtml(u.bio || '')}</textarea>
+            <textarea name="bio" class="form-control" rows="2">${u.bio || ''}</textarea>
           </div>
           <div>
             <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">Perbarui Foto Profil (Format JPG/PNG/WEBP, Maks. 10MB)</label>
@@ -2107,7 +2097,7 @@ const Router = {
         method: 'PUT',
         body: JSON.stringify({
           nama_lengkap: form.nama_lengkap.value,
-          no_telepon: form.no_telepon.value.trim() || undefined,
+          no_telepon: form.no_telepon.value,
           alamat: form.alamat.value,
           linkedin: form.linkedin.value,
           instagram: form.instagram.value,
@@ -2136,15 +2126,15 @@ const Router = {
       return;
     }
 
-    const [dashRes, accountRes, bannerRes] = await Promise.all([
+    const [dashRes, alumniRes, bannerRes] = await Promise.all([
       App.apiRequest('/api/admin/dashboard'),
-      App.apiRequest('/api/admin/accounts'),
+      App.apiRequest('/api/admin/alumni'),
       App.apiRequest('/api/banners'),
     ]);
 
     const stats = dashRes.data;
+    const allAlumni = alumniRes.data || [];
     const allBanners = (bannerRes && bannerRes.data) || [];
-    if (App.state.user?.role !== 'admin' || this.getHash().route !== 'admin') return;
 
     container.innerHTML = `
       <div class="container section">
@@ -2152,12 +2142,12 @@ const Router = {
           <div>
             <span class="section-eyebrow">KONTROL ADMINISTRATOR</span>
             <h2 class="section-title">Pusat Kendali <span>Tracer Study & Alumni</span></h2>
-            <p class="section-desc">Kelola akun sekolah, periksa pendaftaran alumni, dan unduh hasil tracer study.</p>
+            <p class="section-desc">Pengelolaan data alumni, verifikasi lulusan, unduh laporan Excel, dan moderasi konten SMA PGRI 2 Jombang.</p>
           </div>
           <div style="display: flex; gap: 10px;">
-            <button type="button" id="export-tracer" class="btn btn-primary btn-sm">
-              <i class="fas fa-file-excel"></i> Ekspor tracer (CSV)
-            </button>
+            <a href="/api/admin/export/tracer" target="_blank" class="btn btn-primary btn-sm">
+              <i class="fas fa-file-excel"></i> Ekspor Data Tracer (Excel/CSV)
+            </a>
           </div>
         </div>
 
@@ -2193,31 +2183,6 @@ const Router = {
           </div>
         </div>
 
-        <section class="history-card" id="admin-accounts" aria-labelledby="accounts-title"></section>
-
-        <section class="history-card" id="donation-history" aria-labelledby="history-title">
-          <div class="table-card-header">
-            <div>
-              <h3 id="history-title">Riwayat Donasi</h3>
-              <p>Konfirmasi terbaru tampil paling atas. Cocokkan nominal dengan mutasi rekening sekolah.</p>
-            </div>
-            <button type="button" class="btn btn-outline btn-sm" data-history-refresh>Perbarui</button>
-          </div>
-          <div class="table-responsive" tabindex="0" role="region" aria-label="Tabel riwayat donasi">
-            <table class="table-custom" aria-labelledby="history-title">
-              <thead><tr><th>Tanggal (WIB)</th><th>Program</th><th>Donatur</th><th>Angkatan</th><th>Nominal</th><th>Status</th><th>Bukti transfer</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <div class="history-controls">
-            <span role="status" data-history-summary>Memuat riwayat…</span>
-            <div data-history-pagination hidden>
-              <button type="button" class="btn btn-outline btn-sm" data-history-prev>Sebelumnya</button>
-              <button type="button" class="btn btn-outline btn-sm" data-history-next>Berikutnya</button>
-            </div>
-          </div>
-        </section>
-
         <!-- Hero Banners Management Card -->
         <div style="background: #ffffff; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 32px;">
           <div style="padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
@@ -2239,15 +2204,15 @@ const Router = {
               ${allBanners.map((b, idx) => `
                 <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-main); display: flex; flex-direction: column;">
                   <div style="aspect-ratio: 16/9; overflow: hidden; position: relative;">
-                    <img src="${App.escapeHtml(b.gambar_url)}" alt="${App.escapeHtml(b.judul)}" style="width: 100%; height: 100%; object-fit: cover;">
+                    <img src="${b.gambar_url}" alt="${b.judul}" style="width: 100%; height: 100%; object-fit: cover;">
                     <span style="position: absolute; top: 8px; left: 8px; background: rgba(7,34,66,0.85); color: #fff; padding: 2px 8px; border-radius: var(--radius-full); font-size: 0.7rem; font-weight: 700;">
                       Slide #${idx + 1}
                     </span>
                   </div>
                   <div style="padding: 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
-                      <strong style="display: block; font-size: 0.85rem; color: var(--navy-primary); margin-bottom: 4px;">${App.escapeHtml(b.judul)}</strong>
-                      <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 12px 0;">${App.escapeHtml(b.subjudul || '-')}</p>
+                      <strong style="display: block; font-size: 0.85rem; color: var(--navy-primary); margin-bottom: 4px;">${b.judul}</strong>
+                      <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 12px 0;">${b.subjudul || '-'}</p>
                     </div>
                     <div style="border-top: 1px solid var(--border-color); padding-top: 10px;">
                       <button class="btn btn-sm" style="background: rgba(239, 68, 68, 0.1); color: var(--danger-primary); width: 100%; font-size: 0.75rem;" onclick="Router.deleteBannerSlide('${b._id}')">
@@ -2261,79 +2226,75 @@ const Router = {
           </div>
         </div>
 
+        <!-- Alumni Verification & Management Table -->
+        <div style="background: #ffffff; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); overflow: hidden;">
+          <div class="table-card-header">
+            <h3 style="font-family: var(--font-heading); font-size: 1.15rem; color: var(--navy-primary);">
+              Daftar Alumni & Status Verifikasi
+            </h3>
+            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">
+              Total ${allAlumni.length} data alumni
+            </span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table-custom">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Alumni</th>
+                  <th>NISN</th>
+                  <th>Angkatan</th>
+                  <th>Jurusan</th>
+                  <th>Status Terkini</th>
+                  <th>Status Akun</th>
+                  <th>Aksi Verifikasi</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allAlumni.map((a, idx) => `
+                  <tr>
+                    <td>${idx + 1}</td>
+                    <td>
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <img class="table-avatar" src="${a.foto_profil || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}" alt="${a.nama_lengkap}">
+                        <div>
+                          <strong>${a.nama_lengkap}</strong>
+                          <div style="font-size: 0.72rem; color: var(--text-muted);">${a.email}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td><code>${a.nisn}</code></td>
+                    <td>Angkatan ${a.tahun_lulus}</td>
+                    <td>${a.jurusan}</td>
+                    <td>${a.status_saat_ini || '-'}</td>
+                    <td>
+                      <span class="admin-badge ${a.status_verifikasi === 'approved' ? 'badge-approved' : (a.status_verifikasi === 'rejected' ? 'badge-rejected' : 'badge-pending')}">
+                        ${(a.status_verifikasi || 'approved').toUpperCase()}
+                      </span>
+                    </td>
+                    <td>
+                      <div style="display: flex; gap: 6px;">
+                        ${a.status_verifikasi !== 'approved' ? `
+                          <button class="btn btn-sm" style="background: var(--emerald-soft); color: var(--emerald-primary); padding: 4px 8px; font-size: 0.75rem;" onclick="Router.setAlumniStatus('${a._id}', 'approved')">
+                            ✓ Setujui
+                          </button>
+                        ` : ''}
+                        ${a.status_verifikasi !== 'rejected' ? `
+                          <button class="btn btn-sm" style="background: var(--danger-soft); color: var(--danger-primary); padding: 4px 8px; font-size: 0.75rem;" onclick="Router.setAlumniStatus('${a._id}', 'rejected')">
+                            ✕ Tolak
+                          </button>
+                        ` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     `;
-    AdminAccounts.mount(container.querySelector('#admin-accounts'), accountRes.data);
-    const exportButton = container.querySelector('#export-tracer');
-    exportButton.onclick = () => this.downloadAdminFile(exportButton, '/api/admin/export/tracer');
-    await this.loadDonationHistory(container.querySelector('#donation-history'));
-  },
-
-  async loadDonationHistory(section, page = 1) {
-    const summary = section.querySelector('[data-history-summary]');
-    const pagination = section.querySelector('[data-history-pagination]');
-    const prev = section.querySelector('[data-history-prev]');
-    const next = section.querySelector('[data-history-next]');
-    const refresh = section.querySelector('[data-history-refresh]');
-    const body = section.querySelector('tbody');
-    const fmtDate = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' });
-    const fmtAmount = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
-    refresh.onclick = () => this.loadDonationHistory(section, 1);
-    refresh.disabled = prev.disabled = next.disabled = true;
-    summary.textContent = 'Memuat riwayat…';
-    try {
-      const result = await App.apiRequest(`/api/admin/donations/history?page=${page}`, { cache: 'no-store' }, true);
-      if (!section.isConnected || App.state.user?.role !== 'admin') return;
-      body.replaceChildren();
-      for (const entry of result.data) {
-        const row = body.insertRow();
-        const date = Date.parse(entry.tanggal);
-        const status = { pending: 'Menunggu', rejected: 'Ditolak', verified: 'Tercatat' }[entry.status] || 'Tercatat';
-        for (const text of [Number.isFinite(date) ? fmtDate.format(date) : '—', entry.program, entry.nama,
-          entry.angkatan, fmtAmount.format(entry.nominal), status]) {
-          row.insertCell().textContent = text || '—';
-        }
-        const proofCell = row.insertCell();
-        if (entry.bukti) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'btn btn-outline btn-sm';
-          btn.textContent = 'Unduh bukti';
-          btn.onclick = () => this.downloadAdminFile(btn, entry.bukti);
-          proofCell.append(btn);
-        } else proofCell.textContent = 'Tidak dilampirkan';
-      }
-      summary.textContent = result.total ? `${result.total} konfirmasi · Halaman ${result.page} dari ${result.pages}` : 'Belum ada konfirmasi donasi.';
-      pagination.hidden = result.pages < 2;
-      prev.disabled = result.page <= 1;
-      next.disabled = result.page >= result.pages;
-      prev.onclick = () => this.loadDonationHistory(section, result.page - 1);
-      next.onclick = () => this.loadDonationHistory(section, result.page + 1);
-    } catch {
-      body.replaceChildren();
-      pagination.hidden = true;
-      summary.textContent = 'Riwayat belum dapat dimuat. Silakan perbarui atau masuk kembali.';
-    } finally {
-      refresh.disabled = false;
-    }
-  },
-
-  async downloadAdminFile(button, path) {
-    button.disabled = true;
-    try {
-      const res = await fetch(path, { headers: { Authorization: `Bearer ${App.state.token}` }, cache: 'no-store' });
-      if (!res.ok) throw new Error('Berkas belum dapat diunduh. Periksa sesi admin dan ketersediaan berkas.');
-      const url = URL.createObjectURL(await res.blob());
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = /filename="([\w.-]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'bukti-transfer';
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-    } catch (err) {
-      App.showToast(err.message, 'error');
-    } finally { button.disabled = false; }
   },
 
   openCreateBannerModal() {
@@ -2415,6 +2376,19 @@ const Router = {
     try {
       await App.apiRequest(`/api/banners/${id}`, { method: 'DELETE' });
       App.showToast('Slide banner berhasil dihapus.', 'success');
+      this.handleRoute();
+    } catch (err) {
+      App.showToast(err.message, 'error');
+    }
+  },
+
+  async setAlumniStatus(id, status) {
+    try {
+      await App.apiRequest(`/api/admin/alumni/${id}/verify`, {
+        method: 'PUT',
+        body: JSON.stringify({ status_verifikasi: status }),
+      });
+      App.showToast(`Status alumni berhasil diubah menjadi ${status.toUpperCase()}`, 'success');
       this.handleRoute();
     } catch (err) {
       App.showToast(err.message, 'error');

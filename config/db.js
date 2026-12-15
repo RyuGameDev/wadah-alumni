@@ -1,34 +1,36 @@
-const mysql = require('mysql2/promise');
-const { hosted } = require('./session');
+const mongoose = require('mongoose');
 
-let pool;
+let isConnected = false;
 
 async function connectDB() {
-  if (pool) return pool;
-  const { DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, DB_SSL } = process.env;
-  if (!hosted && !DB_HOST && !DB_NAME && !DB_USER && !DB_PASSWORD) return null;
-  if (!DB_HOST || !DB_NAME || !DB_USER || (hosted && !DB_PASSWORD)) {
-    throw new Error('Lengkapi DB_HOST, DB_NAME, DB_USER, dan DB_PASSWORD untuk database SQL.');
+  if (isConnected && mongoose.connection.readyState === 1) {
+    return;
   }
-  const candidate = mysql.createPool({
-    host: DB_HOST, port: Number(DB_PORT || 3306), database: DB_NAME,
-    user: DB_USER, password: DB_PASSWORD, charset: 'utf8mb4', timezone: 'Z',
-    connectionLimit: 5, connectTimeout: 10000,
-    ssl: DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined,
-  });
+
+  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/tracer_smapgri2jombang';
+  
   try {
-    await candidate.query('SELECT 1');
-    pool = candidate;
-    return pool;
-  } catch (error) {
-    await candidate.end();
-    throw error;
+    const maskedUri = uri.includes('@') ? uri.replace(/:([^@]+)@/, ':****@') : uri;
+    console.log(`📡 Menghubungkan ke MongoDB (${maskedUri})...`);
+    
+    await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 5000,
+      bufferCommands: false,
+    });
+    isConnected = true;
+    console.log('✅ Terhubung ke database MongoDB dengan sukses.');
+  } catch (err) {
+    isConnected = false;
+    console.warn('⚠️ Tidak dapat terhubung ke MongoDB:', err.message);
+    console.warn('ℹ️ Sistem otomatis mengaktifkan Real-time Persistent Local JSON Store.');
   }
 }
 
-async function closeDB() {
-  if (pool) await pool.end();
-  pool = undefined;
+function getIsMongoConnected() {
+  return isConnected && mongoose.connection.readyState === 1;
 }
 
-module.exports = { connectDB, closeDB };
+module.exports = {
+  connectDB,
+  getIsMongoConnected,
+};

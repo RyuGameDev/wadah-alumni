@@ -17,14 +17,6 @@ const App = {
   // Inisialisasi Aplikasi
   async init() {
     this.loadAuthFromStorage();
-    if (this.state.token) {
-      try {
-        const { user } = await this.apiRequest('/api/auth/me');
-        this.saveAuth(this.state.token, user);
-      } catch (error) {
-        this.showToast(error.message, 'error');
-      }
-    }
     await this.fetchSchoolInfo();
     this.setupEventListeners();
     Router.init();
@@ -61,8 +53,6 @@ const App = {
     localStorage.removeItem('grida_token');
     localStorage.removeItem('grida_user');
     this.renderHeaderUserStatus();
-    this.closeModal();
-    Router.cachedAlumni = [];
     this.showToast('Anda telah berhasil keluar.', 'info');
     Router.navigate('home');
   },
@@ -82,11 +72,6 @@ const App = {
 
   // In-Memory API Cache untuk Navigasi Instan (0 detik)
   apiCache: new Map(),
-
-  escapeHtml(value) {
-    const chars = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-    return String(value ?? '').replace(/[&<>"']/g, ch => chars[ch]);
-  },
 
   clearCache(pattern = null) {
     if (!pattern) {
@@ -143,7 +128,7 @@ const App = {
     // Jika mutasi data (POST, PUT, DELETE), reset cache agar data selalu terbarukan
     if (method !== 'GET') {
       this.clearCache();
-    } else if (!this.state.token && !bypassCache && !options.headers) {
+    } else if (!bypassCache && !options.headers) {
       // Periksa cache memori (valid 90 detik)
       const cached = this.apiCache.get(url);
       const now = Date.now();
@@ -153,7 +138,7 @@ const App = {
     }
 
     const headers = {
-      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      'Content-Type': 'application/json',
       ...(options.headers || {}),
     };
 
@@ -182,10 +167,7 @@ const App = {
         this.state.user = null;
         localStorage.removeItem('grida_token');
         localStorage.removeItem('grida_user');
-        this.closeModal();
-        Router.cachedAlumni = [];
         this.renderHeaderUserStatus();
-        if (Router.getHash().route === 'admin') Router.navigate('home');
         throw new Error(data.message || 'Sesi telah berakhir atau Anda belum login.');
       }
 
@@ -297,8 +279,8 @@ const App = {
     if (type === 'error') icon = '⚠️';
     if (type === 'warning') icon = '🔔';
 
-    toast.innerHTML = `<span>${icon}</span><span>${this.escapeHtml(message)}</span>`;
-    container.replaceChildren(toast);
+    toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+    container.appendChild(toast);
 
     setTimeout(() => {
       toast.style.opacity = '0';
@@ -316,14 +298,14 @@ const App = {
 
     if (this.state.user) {
       const u = this.state.user;
-      const roleLabel = u.role === 'admin' ? 'Administrator' : u.role === 'siswa' ? 'Siswa' : `Alumni '${u.tahun_lulus}`;
+      const roleLabel = u.role === 'admin' ? 'Administrator' : `Alumni '${u.tahun_lulus}`;
       
       if (container) {
         container.innerHTML = `
           <div class="user-pill" id="user-profile-menu-toggle">
-            <img class="user-avatar" src="${this.escapeHtml(u.foto_profil || '/assets/logo.png')}" alt="${this.escapeHtml(u.nama_lengkap)}">
+            <img class="user-avatar" src="${u.foto_profil || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}" alt="${u.nama_lengkap}">
             <div class="user-name-role">
-              <span class="user-display-name">${this.escapeHtml(u.nama_lengkap.split(' ')[0])}</span>
+              <span class="user-display-name">${u.nama_lengkap.split(' ')[0]}</span>
               <span class="user-display-badge">${roleLabel}</span>
             </div>
             <span class="user-caret" style="font-size: 0.7rem; color: var(--navy-medium);">▼</span>
@@ -331,7 +313,7 @@ const App = {
           <div id="user-dropdown-popover" class="dropdown-menu" style="right: 0; left: auto; top: 70px;">
             ${u.role === 'admin' ? `<a href="#admin" class="dropdown-item">🛠️ Panel Admin Sekolah</a>` : ''}
             <a href="#dashboard" class="dropdown-item">👤 Dashboard Profil Saya</a>
-            ${u.role === 'alumni' ? '<a href="#tracer" class="dropdown-item">📝 Kuesioner Tracer Study</a>' : ''}
+            <a href="#tracer" class="dropdown-item">📝 Kuesioner Tracer Study</a>
             <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
             <button type="button" class="dropdown-item" style="color: var(--danger-primary); width: 100%; border: none; background: transparent; cursor: pointer;" onclick="App.logout()">🚪 Keluar Akun</button>
           </div>
@@ -354,9 +336,9 @@ const App = {
       if (mobileAuth) {
         mobileAuth.innerHTML = `
           <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--navy-soft); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-            <img src="${this.escapeHtml(u.foto_profil || '/assets/logo.png')}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold-primary);">
+            <img src="${u.foto_profil || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold-primary);">
             <div style="overflow: hidden;">
-              <div style="font-weight: 700; font-size: 0.85rem; color: var(--navy-primary); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">${this.escapeHtml(u.nama_lengkap)}</div>
+              <div style="font-weight: 700; font-size: 0.85rem; color: var(--navy-primary); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">${u.nama_lengkap}</div>
               <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">${roleLabel}</div>
             </div>
           </div>
@@ -420,6 +402,11 @@ const App = {
             <label style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 6px; color: var(--navy-primary);">Password</label>
             <input type="password" name="password" class="form-control" style="width: 100%;" placeholder="Masukkan password Anda" required>
           </div>
+          <div style="font-size: 0.75rem; background: var(--navy-soft); padding: 10px; border-radius: 8px; border: 1px dashed rgba(14, 82, 127, 0.2);">
+            <strong>Tips Akses Demo:</strong><br>
+            • Akun Admin: <code>admin@smapgri2jombang.sch.id</code> / <code>admin123</code><br>
+            • Akun Alumni: <code>rizky.pratama@gmail.com</code> / <code>alumni123</code>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline btn-sm" onclick="App.closeModal()">Batal</button>
@@ -473,7 +460,7 @@ const App = {
       <form id="form-register" onsubmit="App.handleRegisterSubmit(event)">
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; max-height: 70vh; overflow-y: auto;">
           <p style="font-size: 0.8125rem; color: var(--text-muted);">
-            Admin sekolah akan memeriksa data Anda sebelum akun aktif. Hanya admin yang dapat melihat nomor WhatsApp.
+            Lengkapi data diri Anda untuk terdaftar dalam direktori resmi lulusan Grida Joe.
           </p>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div>
@@ -482,7 +469,7 @@ const App = {
             </div>
             <div>
               <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">NISN *</label>
-              <input type="text" name="nisn" class="form-control" placeholder="10 digit NISN" inputmode="numeric" pattern="[0-9]{10}" required>
+              <input type="text" name="nisn" class="form-control" placeholder="10 digit NISN" required>
             </div>
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -490,7 +477,7 @@ const App = {
               <label style="display: block; font-size: 0.775rem; font-weight: 700; margin-bottom: 4px;">Tahun Kelulusan *</label>
               <select name="tahun_lulus" class="form-select" required>
                 <option value="">Pilih Angkatan...</option>
-                ${Array.from({ length: 42 }, (_, i) => new Date().getFullYear() - i).map(thn => `<option value="${thn}">Lulusan Tahun ${thn}</option>`).join('')}
+                ${Array.from({ length: 42 }, (_, i) => 2026 - i).map(thn => `<option value="${thn}">Lulusan Tahun ${thn}</option>`).join('')}
               </select>
             </div>
             <div>
@@ -587,8 +574,10 @@ const App = {
         body: JSON.stringify(payload),
       });
 
+      this.saveAuth(res.token, res.user);
       this.closeModal();
       this.showToast(res.message, 'success');
+      Router.navigate('dashboard');
     } catch (err) {
       this.showToast(err.message, 'error');
     } finally {
@@ -599,7 +588,6 @@ const App = {
 
   // Universal Modal Renderer
   openModal(htmlContent) {
-    document.getElementById('toast-container')?.replaceChildren();
     let overlay = document.getElementById('app-modal-overlay');
     if (!overlay) {
       overlay = document.createElement('div');
