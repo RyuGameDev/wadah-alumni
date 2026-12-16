@@ -139,7 +139,7 @@ const Router = {
     const [statsRes, newsRes, donationRes, galleryRes, bannerRes] = await Promise.all([
       App.apiRequest('/api/alumni/stats/summary'),
       App.apiRequest('/api/news?limit=3'),
-      App.apiRequest('/api/donations'),
+      App.apiRequest('/api/donations', {}, true),
       App.apiRequest('/api/gallery'),
       App.apiRequest('/api/banners'),
     ]);
@@ -524,7 +524,7 @@ const Router = {
                         <div style="font-weight: 700; color: var(--emerald-primary);">${percent}%</div>
                       </div>
                       <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
-                        Target: Rp ${prog.target_nominal.toLocaleString('id-ID')} • ${prog.jumlah_donatur || 0} donasi tercatat
+                        Target: Rp ${prog.target_nominal.toLocaleString('id-ID')} • ${prog.jumlah_donatur || 0} donasi disetujui
                       </div>
                     </div>
 
@@ -834,6 +834,33 @@ const Router = {
   // ============================================================
   // 3. BERITA ALUMNI (NEWS VIEW)
   // ============================================================
+  postDeleteButton(type, item) {
+    const user = App.state.user;
+    if (!user || (user.role !== 'admin' &&
+        !(type === 'careers' && item.author_id && item.author_id === user._id))) return '';
+    const label = type === 'news' ? 'berita' : 'lowongan';
+    return `<button type="button" class="btn btn-sm btn-remove-post" data-type="${type}"
+      data-id="${App.escapeHtml(item._id)}" data-title="${App.escapeHtml(item.judul || item.posisi)}"
+      onclick="Router.deletePost(this)"><i class="fas fa-trash-alt" aria-hidden="true"></i> Hapus ${label}</button>`;
+  },
+
+  async deletePost(button) {
+    const { type, id, title } = button.dataset;
+    const isNews = type === 'news';
+    if (!confirm(`Hapus ${isNews ? 'berita' : 'lowongan'} “${title}”? Tindakan ini tidak dapat dibatalkan.`)) return;
+    button.disabled = true;
+    try {
+      const result = await App.apiRequest(`/api/${type}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (button.closest('#app-modal-overlay')) App.closeModal();
+      App.showToast(result.message, 'success');
+      if (isNews && this.getHash().params[0]) this.navigate('berita');
+      else await this.handleRoute();
+    } catch (err) {
+      App.showToast(err.message, 'error');
+      button.disabled = false;
+    }
+  },
+
   async renderNews(container, slug) {
     if (slug) {
       // Tampilan Baca Berita Detail
@@ -843,7 +870,10 @@ const Router = {
       container.innerHTML = `
         <div class="container section">
           <div style="max-width: 820px; margin: 0 auto; background: #ffffff; padding: 40px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-md);">
-            <a href="#berita" class="btn btn-outline btn-sm" style="margin-bottom: 24px;">&larr; Kembali ke Daftar Berita</a>
+            <div class="post-actions" style="margin-bottom: 24px;">
+              <a href="#berita" class="btn btn-outline btn-sm">&larr; Kembali ke Daftar Berita</a>
+              ${this.postDeleteButton('news', article)}
+            </div>
             
             <span class="card-category-badge" style="position: static; display: inline-block; margin-bottom: 12px;">${article.kategori}</span>
             <h1 style="font-family: var(--font-heading); font-size: 2.2rem; font-weight: 800; color: var(--navy-primary); line-height: 1.25; margin-bottom: 16px;">
@@ -897,6 +927,7 @@ const Router = {
         </div>
 
         <div class="cards-grid">
+          ${newsList.length ? '' : '<p class="section-desc">Belum ada berita yang diterbitkan.</p>'}
           ${newsList.map(item => `
             <div class="card-item">
               <div class="card-thumb">
@@ -910,9 +941,10 @@ const Router = {
                 </div>
                 <h3 class="card-title"><a href="#berita/${item.slug}">${item.judul}</a></h3>
                 <p class="card-desc">${item.ringkasan}</p>
-                <div class="card-footer-action">
+                <div class="card-footer-action post-actions">
                   <span style="font-size: 0.75rem; color: var(--text-muted);">${item.author}</span>
                   <a href="#berita/${item.slug}" class="card-link-more">Baca Berita &rarr;</a>
+                  ${this.postDeleteButton('news', item)}
                 </div>
               </div>
             </div>
@@ -1013,7 +1045,7 @@ const Router = {
   // 4. PROGRAM DONASI ALUMNI (DONATION VIEW)
   // ============================================================
   async renderDonation(container, id) {
-    const res = await App.apiRequest('/api/donations');
+    const res = await App.apiRequest('/api/donations', {}, true);
     const donations = res.data || [];
 
     container.innerHTML = `
@@ -1054,7 +1086,7 @@ const Router = {
                       <div style="font-weight: 700; color: var(--emerald-primary);">${percent}%</div>
                     </div>
                     <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
-                      Target: Rp ${prog.target_nominal.toLocaleString('id-ID')} • ${prog.jumlah_donatur || 0} donasi tercatat
+                      Target: Rp ${prog.target_nominal.toLocaleString('id-ID')} • ${prog.jumlah_donatur || 0} donasi disetujui
                     </div>
                   </div>
 
@@ -1067,11 +1099,6 @@ const Router = {
                     <button class="btn btn-primary btn-sm" style="width: 100%;" onclick="Router.openDonationModal('${prog._id}')">
                       <i class="fas fa-hand-holding-usd"></i> Kirim Donasi Sekarang
                     </button>
-                    ${App.state.user?.role === 'admin' ? `
-                      <button class="btn btn-sm" style="background: rgba(239, 68, 68, 0.1); color: var(--danger-primary); margin-top: 8px; width: 100%;" onclick="Router.deleteDonationProgram('${prog._id}')">
-                        <i class="fas fa-trash-alt"></i> Hapus Program (Admin)
-                      </button>
-                    ` : ''}
                   </div>
                 </div>
               </div>
@@ -1177,17 +1204,6 @@ const Router = {
     }
   },
 
-  async deleteDonationProgram(id) {
-    if (!confirm('Hapus program dari halaman publik? Jika sudah ada konfirmasi, riwayatnya akan diarsipkan untuk admin.')) return;
-    try {
-      const result = await App.apiRequest(`/api/donations/${id}`, { method: 'DELETE' });
-      App.showToast(result.message, 'success');
-      this.handleRoute();
-    } catch (err) {
-      App.showToast(err.message, 'error');
-    }
-  },
-
   donationAccount(account) {
     if (!account?.nomor_rekening) return 'Rekening belum tersedia. Hubungi pihak sekolah.';
     return `${App.escapeHtml(account.bank)} · <code>${App.escapeHtml(account.nomor_rekening)}</code><br>
@@ -1220,7 +1236,7 @@ const Router = {
           <div class="form-grid-2">
             <div>
               <label style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 6px; color: var(--navy-primary);">Angkatan / Status</label>
-              <input type="text" name="angkatan" class="form-control" value="${App.state.user ? `Alumni ${App.state.user.tahun_lulus}` : ''}" placeholder="Contoh: Alumni 2018">
+              <input type="text" name="angkatan" class="form-control" value="${App.state.user?.role === 'alumni' && App.state.user.tahun_lulus ? `Alumni ${App.escapeHtml(App.state.user.tahun_lulus)}` : ''}" placeholder="Contoh: Alumni 2018">
             </div>
             <div>
               <label style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 6px; color: var(--navy-primary);">Nominal Donasi (Rp) *</label>
@@ -1234,7 +1250,7 @@ const Router = {
           <div>
             <label for="donation-proof-input" style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 6px; color: var(--navy-primary);">Bukti transfer (opsional)</label>
             <input type="file" id="donation-proof-input" class="form-control" accept="image/jpeg,image/png,application/pdf">
-            <small style="color: var(--text-muted); font-size: 0.75rem;">JPG atau PNG hingga 10 MB, atau PDF hingga 20 MB. Hanya admin sekolah yang dapat mengunduh bukti ini.</small>
+            <small style="color: var(--text-muted); font-size: 0.75rem;">JPG atau PNG hingga 10 MB, atau PDF hingga 20 MB. Hanya admin sekolah yang dapat melihat bukti. Nominal dihitung setelah admin menyetujui donasi.</small>
           </div>
         </div>
         <div class="modal-footer">
@@ -1264,10 +1280,10 @@ const Router = {
         fields.append('bukti', file);
       }
       const body = file ? fields : JSON.stringify(Object.fromEntries(fields));
-      await App.apiRequest(`/api/donations/${id}/donate`, { method: 'POST', body });
+      const result = await App.apiRequest(`/api/donations/${id}/donate`, { method: 'POST', body });
 
       App.closeModal();
-      App.showToast('Donasi Anda berhasil dicatat! Terima kasih atas kontribusi terbaik Anda.', 'success');
+      App.showToast(result.message, 'success');
       this.handleRoute();
     } catch (err) {
       App.showToast(err.message, 'error');
@@ -1306,6 +1322,7 @@ const Router = {
         </div>
 
         <div class="cards-grid">
+          ${careerList.length ? '' : '<p class="section-desc">Belum ada lowongan yang dibuka.</p>'}
           ${careerList.map(item => `
             <div class="card-item">
               <div style="padding: 24px 24px 0; display: flex; align-items: center; gap: 14px;">
@@ -1333,9 +1350,10 @@ const Router = {
                   <code>${App.escapeHtml(item.kontak_lamaran)}</code>
                 </div>
 
-                <div class="card-footer-action">
+                <div class="card-footer-action post-actions">
                   <small style="color: var(--text-muted); font-size: 0.72rem;">Diposting oleh: ${App.escapeHtml(item.diposting_oleh)}</small>
                   <button class="btn btn-navy btn-sm" onclick="Router.openCareerDetailModal('${item._id}')">Detail Lowongan</button>
+                  ${this.postDeleteButton('careers', item)}
                 </div>
               </div>
             </div>
@@ -1465,7 +1483,8 @@ const Router = {
             <span style="font-weight: 700; color: var(--navy-primary);">${App.escapeHtml(c.kontak_lamaran)}</span>
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer post-actions">
+          ${this.postDeleteButton('careers', c)}
           <button type="button" class="btn btn-outline btn-sm" onclick="App.closeModal()">Tutup</button>
         </div>
       `);
@@ -2180,7 +2199,7 @@ const Router = {
           <div class="stat-card">
             <div class="stat-card-icon"><i class="fas fa-hand-holding-heart"></i></div>
             <div>
-              <div class="stat-num">Rp ${(stats.total_donasi_terkumpul || 0).toLocaleString('id-ID')}</div>
+              <div class="stat-num" data-donation-total>Rp ${(stats.total_donasi_terkumpul || 0).toLocaleString('id-ID')}</div>
               <div class="stat-label">Total Donasi Masuk</div>
             </div>
           </div>
@@ -2199,13 +2218,18 @@ const Router = {
           <div class="table-card-header">
             <div>
               <h3 id="history-title">Riwayat Donasi</h3>
-              <p>Konfirmasi terbaru tampil paling atas. Cocokkan nominal dengan mutasi rekening sekolah.</p>
+              <p>Cocokkan bukti dengan mutasi rekening sekolah. Hanya donasi yang disetujui masuk ke total.</p>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" data-history-refresh>Perbarui</button>
+            <div class="history-actions">
+              <button type="button" class="btn btn-outline btn-sm" data-history-refresh>Perbarui</button>
+              <button type="button" class="btn btn-navy btn-sm" data-history-export>
+                <i class="fas fa-file-excel" aria-hidden="true"></i> Ekspor Excel
+              </button>
+            </div>
           </div>
           <div class="table-responsive" tabindex="0" role="region" aria-label="Tabel riwayat donasi">
             <table class="table-custom" aria-labelledby="history-title">
-              <thead><tr><th>Tanggal (WIB)</th><th>Program</th><th>Donatur</th><th>Angkatan</th><th>Nominal</th><th>Status</th><th>Bukti transfer</th></tr></thead>
+              <thead><tr><th>Tanggal (WIB)</th><th>Program</th><th>Donatur</th><th>Angkatan</th><th>Nominal</th><th>Status</th><th>Bukti transfer</th><th>Tindakan</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -2266,6 +2290,8 @@ const Router = {
     AdminAccounts.mount(container.querySelector('#admin-accounts'), accountRes.data);
     const exportButton = container.querySelector('#export-tracer');
     exportButton.onclick = () => this.downloadAdminFile(exportButton, '/api/admin/export/tracer');
+    const exportDonations = container.querySelector('[data-history-export]');
+    exportDonations.onclick = () => this.downloadAdminFile(exportDonations, '/api/admin/export/donations');
     await this.loadDonationHistory(container.querySelector('#donation-history'));
   },
 
@@ -2278,30 +2304,49 @@ const Router = {
     const body = section.querySelector('tbody');
     const fmtDate = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' });
     const fmtAmount = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
-    refresh.onclick = () => this.loadDonationHistory(section, 1);
+    const columns = Array.from(section.querySelectorAll('thead th'), th => th.textContent);
+    refresh.onclick = () => this.loadDonationHistory(section, page);
+    body.querySelectorAll('button').forEach(btn => { btn.disabled = true; });
     refresh.disabled = prev.disabled = next.disabled = true;
     summary.textContent = 'Memuat riwayat…';
     try {
       const result = await App.apiRequest(`/api/admin/donations/history?page=${page}`, { cache: 'no-store' }, true);
       if (!section.isConnected || App.state.user?.role !== 'admin') return;
       body.replaceChildren();
+      const total = document.querySelector('[data-donation-total]');
+      if (total) total.textContent = fmtAmount.format(result.total_donasi_terkumpul);
       for (const entry of result.data) {
         const row = body.insertRow();
         const date = Date.parse(entry.tanggal);
-        const status = { pending: 'Menunggu', rejected: 'Ditolak', verified: 'Tercatat' }[entry.status] || 'Tercatat';
+        const amount = fmtAmount.format(entry.nominal);
         for (const text of [Number.isFinite(date) ? fmtDate.format(date) : '—', entry.program, entry.nama,
-          entry.angkatan, fmtAmount.format(entry.nominal), status]) {
+          entry.angkatan, amount]) {
           row.insertCell().textContent = text || '—';
         }
+        const badge = document.createElement('span');
+        badge.className = 'admin-badge badge-' + (entry.status === 'verified' ? 'approved' : entry.status);
+        badge.textContent = { pending: 'Menunggu', rejected: 'Ditolak', verified: 'Disetujui' }[entry.status] || '—';
+        row.insertCell().append(badge);
         const proofCell = row.insertCell();
+        const addButton = (parent, label, style, handler) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'btn btn-sm ' + style;
+          button.textContent = label;
+          button.onclick = () => handler(button);
+          parent.append(button);
+        };
         if (entry.bukti) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'btn btn-outline btn-sm';
-          btn.textContent = 'Unduh bukti';
-          btn.onclick = () => this.downloadAdminFile(btn, entry.bukti);
-          proofCell.append(btn);
+          addButton(proofCell, 'Lihat bukti', 'btn-outline', btn => this.downloadAdminFile(btn, entry.bukti, entry));
         } else proofCell.textContent = 'Tidak dilampirkan';
+        const actions = document.createElement('div');
+        actions.className = 'history-actions';
+        row.insertCell().append(actions);
+        const review = status => this.reviewDonation(section, result.page, entry, status, amount);
+        if (entry.status === 'pending') addButton(actions, 'Setujui', 'btn-navy', () => review('verified'));
+        if (entry.status !== 'rejected') addButton(actions, 'Tolak', 'btn-reject', () => review('rejected'));
+        else actions.textContent = '—';
+        Array.from(row.cells).forEach((cell, i) => { cell.dataset.label = columns[i]; });
       }
       summary.textContent = result.total ? `${result.total} konfirmasi · Halaman ${result.page} dari ${result.pages}` : 'Belum ada konfirmasi donasi.';
       pagination.hidden = result.pages < 2;
@@ -2318,15 +2363,62 @@ const Router = {
     }
   },
 
-  async downloadAdminFile(button, path) {
+  async reviewDonation(section, page, entry, status, amount) {
+    const approve = status === 'verified';
+    const note = approve ? 'Pastikan dana sudah masuk ke rekening sekolah.'
+      : (entry.status === 'verified' ? 'Nominal ini akan dikurangi dari total.' : 'Nominal ini tidak akan dihitung.')
+        + ' Penolakan bersifat final. Riwayat dan bukti tetap disimpan.';
+    if (!confirm(`${approve ? 'Setujui' : 'Tolak'} donasi ${amount} dari ${entry.nama} untuk “${entry.program}”?\n\n${note}`)) return;
+    section.querySelectorAll('button').forEach(btn => { btn.disabled = true; });
+    try {
+      const result = await App.apiRequest(`/api/admin/donations/${encodeURIComponent(entry.programId)}/confirmations/${entry.index}`, {
+        method: 'PATCH', body: JSON.stringify({ status }),
+      });
+      App.showToast(result.message, 'success');
+    } catch (err) {
+      App.showToast(err.message, 'error');
+    } finally {
+      if (section.isConnected && App.state.user?.role === 'admin') {
+        section.querySelector('[data-history-export]').disabled = false;
+        await this.loadDonationHistory(section, page);
+      }
+    }
+  },
+
+  async downloadAdminFile(button, path, preview = null) {
     button.disabled = true;
     try {
-      const res = await fetch(path, { headers: { Authorization: `Bearer ${App.state.token}` }, cache: 'no-store' });
+      const token = App.state.token;
+      const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
       if (!res.ok) throw new Error('Berkas belum dapat diunduh. Periksa sesi admin dan ketersediaan berkas.');
-      const url = URL.createObjectURL(await res.blob());
+      const file = await res.blob();
+      if (token !== App.state.token || App.state.user?.role !== 'admin' || !button.isConnected) return;
+      const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
       link.download = /filename="([\w.-]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'bukti-transfer';
+      if (preview) {
+        const image = /^image\/(jpeg|png|gif|webp)$/.test(file.type);
+        const pdf = file.type === 'application/pdf';
+        App.openModal(`
+          <div class="modal-header">
+            <h3 class="modal-title">Bukti transfer</h3>
+            <button class="modal-close-btn" aria-label="Tutup" onclick="App.closeModal()">&times;</button>
+          </div>
+          <div class="modal-body proof-preview">
+            <strong>${App.escapeHtml(preview.nama)} · Rp ${Number(preview.nominal).toLocaleString('id-ID')}</strong>
+            <p>${App.escapeHtml(preview.program)}</p>
+            ${image ? '<img alt="Bukti transfer">' : pdf ? '<iframe title="Bukti transfer PDF"></iframe>' : '<p>Unduh berkas untuk membukanya.</p>'}
+          </div>
+          <div class="modal-footer"><button type="button" class="btn btn-outline btn-sm" onclick="App.closeModal()">Tutup</button></div>
+        `, () => URL.revokeObjectURL(url));
+        const overlay = document.getElementById('app-modal-overlay');
+        if (image || pdf) overlay.querySelector('.proof-preview img, .proof-preview iframe').src = url;
+        link.className = 'btn btn-navy btn-sm';
+        link.textContent = 'Unduh bukti';
+        overlay.querySelector('.modal-footer').append(link);
+        return;
+      }
       document.body.append(link);
       link.click();
       link.remove();

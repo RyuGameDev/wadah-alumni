@@ -6,11 +6,12 @@ const multer = require('multer');
 const { formats, saveProof, discardProof } = require('../config/donationProofs');
 const { MAX_DOCUMENT_BYTES, MAX_PHOTO_BYTES } = require('../config/telegram');
 const { unauthenticatedUploadLimiter } = require('../middleware/rateLimiter');
+const { isVerified } = require('../config/donationStatus');
 
 function publicProgram(p) {
   const { _id, judul, deskripsi, target_nominal, terkumpul, cover_image, batas_waktu, status, rekening_tujuan, createdAt } = p;
   return { _id, judul, deskripsi, target_nominal, terkumpul, cover_image, batas_waktu, status,
-    rekening_tujuan, createdAt, jumlah_donatur: (p.donatur || []).length };
+    rekening_tujuan, createdAt, jumlah_donatur: (p.donatur || []).filter(isVerified).length };
 }
 
 const proofUpload = multer({
@@ -109,12 +110,11 @@ router.post('/:id/donate', readConfirmation, async (req, res) => {
       nominal: cleanNominal,
       pesan_doa: pesan_doa ? pesan_doa.trim() : 'Semoga berkah bagi almamater.',
       bukti_transfer: proof?.ref || '',
-      status: 'verified',
+      status: 'pending',
       tanggal: new Date(),
     };
 
     const updated = await donations.findByIdAndUpdate(item._id, {
-      $inc: { terkumpul: cleanNominal },
       $push: { donatur: newDonatur },
     });
     if (!updated) throw new Error('Konfirmasi donasi gagal disimpan.');
@@ -122,7 +122,7 @@ router.post('/:id/donate', readConfirmation, async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Alhamdulillah! Konfirmasi donasi Anda berhasil dicatat. Terima kasih banyak atas kepedulian bagi almamater SMA PGRI 2 Jombang.',
+      message: 'Konfirmasi diterima. Donasi akan masuk ke total setelah disetujui admin.',
       data: publicProgram(updated),
     });
   } catch (err) {
@@ -193,25 +193,6 @@ router.put('/:id', requireAdmin, async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Gagal memperbarui donasi.' });
-  }
-});
-
-// @route   DELETE /api/donations/:id
-// @desc    Hapus program donasi (Admin only)
-router.delete('/:id', requireAdmin, async (req, res) => {
-  try {
-    const deleted = await donations.findByIdAndDelete(req.params.id);
-    if (!deleted) {
-      return res.status(404).json({ success: false, message: 'Program donasi tidak ditemukan.' });
-    }
-    res.json({
-      success: true,
-      message: deleted.status === 'archived'
-        ? 'Program diarsipkan. Riwayat tetap tersedia di panel admin.'
-        : 'Program donasi berhasil dihapus.',
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: 'Gagal menghapus donasi.' });
   }
 });
 

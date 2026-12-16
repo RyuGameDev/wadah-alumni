@@ -28,6 +28,7 @@ const schemas = {
     posisi: 'TEXT', perusahaan: 'TEXT', lokasi: 'TEXT', tipe_pekerjaan: 'TEXT',
     rentang_gaji: 'TEXT', deskripsi: 'LONGTEXT', kualifikasi: 'LONGTEXT',
     kontak_lamaran: 'TEXT', logo_perusahaan: 'TEXT', status: 'VARCHAR(40)', diposting_oleh: 'TEXT',
+    author_id: 'VARCHAR(64)',
   },
   forums: {
     judul: 'TEXT', kategori: 'TEXT', konten: 'LONGTEXT', author_id: 'VARCHAR(64)',
@@ -64,6 +65,15 @@ async function createTables(pool) {
     }
     await pool.query('CREATE TABLE IF NOT EXISTS ' + table(name) + ' (' + columns.join(', ') +
       ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+  }
+  // Lowongan lama hanya menyimpan nama tampilan. Pemiliknya tidak bisa ditebak dari nama.
+  const [authors] = await pool.query("SHOW COLUMNS FROM portal_careers LIKE 'author_id'");
+  if (!authors.length) {
+    try {
+      await pool.query('ALTER TABLE portal_careers ADD COLUMN author_id VARCHAR(64) NULL');
+    } catch (err) {
+      if (err.code !== 'ER_DUP_FIELDNAME') throw err;
+    }
   }
 }
 

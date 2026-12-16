@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "demo": "node scripts/demo.js",
     "seed": "node seed/seedData.js",
     "import:sql": "node seed/importSql.js",
     "test": "node tests/runAllTests.js && node tests/donationHistory.test.js && node tests/accounts.test.js"
@@ -29,6 +30,10 @@
     "form-data": "^4.0.1",
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
-    "mysql2": "^3.26.6"
+    "mysql2": "^3.26.6",
+    "write-excel-file": "^4.1.17"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.4"
   }
 }

@@ -37,8 +37,10 @@ function locateProof(row) {
 async function openProof(location) {
   const { kind, key } = location;
   if (kind === 'telegram') {
-    const { stream, contentType } = await getTelegramFileStream(key);
-    const ext = Object.keys(fileTypes).find(k => fileTypes[k] === contentType) || 'bin';
+    const { stream, contentType, extension } = await getTelegramFileStream(key);
+    const mime = contentType.split(';')[0].trim().toLowerCase();
+    const ext = Object.keys(fileTypes).find(k => fileTypes[k] === mime)
+      || (Object.hasOwn(fileTypes, extension) ? extension : 'bin');
     return { stream, ext };
   }
   const ext = path.extname(key).slice(1).toLowerCase();

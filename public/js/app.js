@@ -598,7 +598,9 @@ const App = {
   },
 
   // Universal Modal Renderer
-  openModal(htmlContent) {
+  openModal(htmlContent, cleanup = null) {
+    this.modalCleanup?.();
+    this.modalCleanup = cleanup;
     document.getElementById('toast-container')?.replaceChildren();
     let overlay = document.getElementById('app-modal-overlay');
     if (!overlay) {
@@ -619,6 +621,8 @@ const App = {
   },
 
   closeModal() {
+    this.modalCleanup?.();
+    this.modalCleanup = null;
     const overlay = document.getElementById('app-modal-overlay');
     if (overlay) {
       overlay.classList.remove('active');

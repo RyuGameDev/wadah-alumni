@@ -6,6 +6,7 @@ const { connectDB } = require('./db');
 const { DATA_DIR } = require('./storagePaths');
 const { demoPassword, hosted } = require('./session');
 const sql = require('./sqlStore');
+const { confirmationStatus } = require('./donationStatus');
 
 const localFile = path.join(DATA_DIR, 'local_db.json');
 let pool;
@@ -154,6 +155,7 @@ function createRepo(name) {
       });
     },
     findByIdAndDelete(id, { role, actorId } = {}) {
+      if (name === 'donations') throw new Error('Data donasi tidak dapat dihapus.');
       return mutate(async db => {
         if (name === 'users') {
           // Periksa admin yang masih aktif di dalam transaksi penghapusan.
@@ -162,10 +164,6 @@ function createRepo(name) {
         }
         const [row] = await read(db, name, { _id: id }, true);
         if (!row || (role && row.role !== role)) return null;
-        // Riwayat dan penanda bukti privat harus tetap ada setelah program ditutup.
-        if (name === 'donations' && row.donatur?.length) {
-          return write(db, name, updatedRow(row, { status: 'archived' }), false);
-        }
         if (pool) await sql.deleteRow(db, name, id);
         else {
           db[name] = db[name].filter(item => item._id !== id);
@@ -190,6 +188,32 @@ function saveTracer(id, status, answers) {
     return write(db, 'tracerStudies', existing ? updatedRow(existing, data) : newRow(data), !existing);
   });
 }
+
+// Indeks sama dengan tautan bukti. Entri selalu ditambahkan di akhir dan tidak pernah dihapus.
+repos.donations.reviewConfirmation = function (id, index, status) {
+  return mutate(async db => {
+    const [program] = await read(db, 'donations', { _id: id }, true);
+    const entry = program?.donatur?.[index];
+    if (!entry) return null;
+    const previous = confirmationStatus(entry);
+    if (previous === status) return { status, terkumpul: program.terkumpul };
+    if (previous === 'rejected' || !['verified', 'rejected'].includes(status)) {
+      return { conflict: true };
+    }
+
+    // Saldo awal program lama bisa lebih besar dari rincian yang tersedia.
+    // Hanya ubah selisih untuk transaksi ini, di bawah kunci baris yang sama.
+    const amount = Number(entry.nominal);
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Nominal donasi tidak valid.');
+    const delta = status === 'verified' ? amount : previous === 'verified' ? -amount : 0;
+    const terkumpul = Math.max(0, Number(program.terkumpul || 0) + delta);
+    if (!Number.isSafeInteger(terkumpul)) throw new Error('Total donasi di luar batas angka aman.');
+    const donatur = program.donatur.slice();
+    donatur[index] = { ...entry, status };
+    await write(db, 'donations', updatedRow(program, { donatur, terkumpul }), false);
+    return { status, terkumpul };
+  });
+};
 
 repos.donations.isLegacyProof = async function (kind, key) {
   if (!/^[\w.-]+$/.test(key)) return false;

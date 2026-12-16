@@ -13,8 +13,8 @@ Portal web resmi pelacakan jejak alumni, jejaring karir, warta alumni, donasi al
 - 🤖 **Telegram Bot API Storage**: Penyimpanan berkas foto dan dokumen terintegrasi langsung ke Telegram Bot API dengan validasi batas ukuran (Foto $\le$ 10 MB, Dokumen $\le$ 20 MB).
 - 🗄️ **MySQL/MariaDB** menyimpan akun, tracer, berita, program donasi, karier, forum, galeri dan banner. Foto dan dokumen menggunakan Telegram.
 - 👥 **Kelola akun** di panel admin mencakup pembuatan, pengubahan, penggantian sandi dan penghapusan akun. Pendaftar mandiri menunggu persetujuan. Akun sekolah langsung aktif. Nomor telepon hanya tersedia melalui layanan admin.
-- 📰 **Warta & Berita Alumni**: Publikasi agenda, kabar duka/sukacita, dan prestasi alumni.
-- 🤝 Pengunjung dapat melihat program, rekening tujuan, total, dan jumlah konfirmasi donasi. Di **Panel Admin Sekolah → Riwayat Donasi**, admin dapat melihat konfirmasi per donatur dan mengunduh bukti yang dilampirkan. Nominal berasal dari formulir konfirmasi. Admin perlu mencocokkannya dengan mutasi rekening.
+- 📰 **Berita dan lowongan.** Admin dapat menghapus berita dan lowongan. Pengguna dapat menghapus lowongan yang mereka terbitkan sendiri. Portal memeriksa ID akun pemosting. Untuk lowongan lama tanpa ID, hanya admin yang dapat menghapusnya.
+- 🤝 **Riwayat Donasi.** Admin memeriksa bukti transfer, menyetujui atau menolak konfirmasi, dan mengunduh seluruh riwayat dalam format Excel. Progres program mengikuti donasi yang disetujui.
 - 💼 **Bursa Karir & Loker**: Lowongan pekerjaan dan magang terverifikasi.
 - 💬 **Forum Diskusi**: Ruang diskusi antar-alumni dan adik kelas.
 - 🛠️ **Panel Administrator Lengkap**: Manajemen verifikasi alumni, analisis kuesioner, dan **Ekspor Data Tracer ke Excel/CSV**.
@@ -39,6 +39,8 @@ Salin file `.env.example` menjadi `.env`:
 ```bash
 cp .env.example .env
 ```
+Untuk mencoba portal di komputer sendiri, jalankan `npm run demo` dan buka http://127.0.0.1:5000. Perintah ini menyimpan data contoh dan lampiran di `data/demo` tanpa menghubungi SQL atau Telegram. Admin awal memakai `admin@smapgri2jombang.sch.id` dan sandi `admin123`. Gunakan data uji saat mencoba unggahan.
+
 Untuk pengembangan tanpa SQL, jalankan dengan `NODE_ENV=development` dan kosongkan kredensial SQL. Aplikasi memakai `data/local_db.json` dengan data demo. Gunakan `npm test` untuk menjalankan pengujian dengan penyimpanan sementara.
 
 #### Hosting dengan MySQL/MariaDB
@@ -48,7 +50,16 @@ Untuk pengembangan tanpa SQL, jalankan dengan `NODE_ENV=development` dan kosongk
 3. Jalankan `npm start` dengan titik masuk `server.js`. Portal membuat delapan tabel berawalan `portal_` dan satu admin awal pada instalasi kosong. Akun dan statistik demo hanya digunakan untuk pengembangan lokal. Setelah admin pertama berhasil masuk, hapus variabel sandi awal dari pengaturan hosting.
 4. Masuk ke **Panel Admin Sekolah → Kelola akun**. Gunakan **Tambah akun** untuk membuat akun sekolah. Untuk pendaftar mandiri, pilih status **Menunggu**, periksa identitas, lalu pilih **Setujui** atau **Tolak**. Saat siswa lulus, pilih **Edit**, ubah jenis akun menjadi **Alumni** dan isi tahun lulus. Perubahan sandi atau jenis akun mengakhiri sesi lama.
 
-Nomor WhatsApp alumni tersedia di daftar akun admin. Direktori anggota hanya menampilkan profil alumni yang sudah disetujui. Program donasi dapat dibuat setelah komunitas terbentuk dengan memasukkan rekening resmi. Unduh laporan CSV dan bukti konfirmasi melalui panel admin. Saat admin menghapus program yang sudah menerima konfirmasi, portal mengarsipkan program dan mempertahankan akses admin ke riwayat serta bukti transfer.
+Nomor WhatsApp alumni tersedia di daftar akun admin. Direktori anggota hanya menampilkan profil alumni yang sudah disetujui.
+
+Pada basis data SQL lama, aplikasi menambahkan kolom `author_id` jika belum ada. Jika akun aplikasi tidak memiliki izin `ALTER`, administrator basis data perlu menjalankan `ALTER TABLE portal_careers ADD COLUMN author_id VARCHAR(64) NULL;` sekali sebelum pembaruan, hanya jika kolom tersebut belum ada.
+
+#### Pemeriksaan donasi
+
+1. Buka **Panel Admin → Riwayat Donasi**. Konfirmasi baru berstatus **Menunggu**. Nominal dan jumlah donasinya belum masuk ke progres.
+2. Pilih **Lihat bukti** untuk melihat gambar atau PDF. Pilih **Unduh bukti** untuk menyimpan berkas. Transaksi tanpa berkas ditandai **Tidak dilampirkan**. Cocokkan transaksi dengan mutasi rekening sekolah.
+3. Pilih **Setujui** untuk menghitung donasi, atau **Tolak** jika tidak valid. Admin juga dapat menolak donasi yang pernah disetujui. Nominalnya dikurangi satu kali. Status **Ditolak** bersifat final. Program, riwayat, dan bukti transfer tetap disimpan.
+4. **Ekspor Excel** menghasilkan berkas `.xlsx` berisi semua halaman riwayat. Kolom **Nominal (Rp)** memuat nilai konfirmasi, sedangkan **Disetujui (Rp)** bernilai nol untuk donasi yang menunggu atau ditolak. Kolom **Bukti transfer** hanya menunjukkan ketersediaan lampiran. Jika program memiliki saldo awal di luar riwayat, total program tetap menyertakan saldo awal tersebut.
 
 #### Pemindahan data lama bila diperlukan
 

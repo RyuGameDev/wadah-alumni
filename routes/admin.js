@@ -5,6 +5,7 @@ const { adminView } = require('../config/accounts');
 const { requireAdmin } = require('../middleware/auth');
 const { pipeline } = require('node:stream/promises');
 const { locateProof, openProof, fileTypes } = require('../config/donationProofs');
+const { historyRows, totalReceived, exportHistory } = require('../config/donationHistory');
 
 // Seluruh rute admin wajib berstatus Admin
 router.use((_req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); }, requireAdmin);
@@ -15,18 +16,43 @@ router.get('/donations/history', async (req, res) => {
   try {
     const pageSize = 20;
     const programs = await donations.find({});
-    const rows = programs.flatMap(p => (p.donatur || []).map((row, index) => ({
-      program: p.judul, nama: row.nama, angkatan: row.angkatan, nominal: row.nominal,
-      status: row.status, tanggal: row.tanggal,
-      bukti: locateProof(row) ? `/api/admin/donations/${p._id}/proofs/${index}` : null,
-    })));
-    const timestamp = v => new Date(v || 0).getTime() || 0;
-    rows.reverse().sort((a, b) => timestamp(b.tanggal) - timestamp(a.tanggal));
+    const rows = historyRows(programs);
     const pages = Math.max(1, Math.ceil(rows.length / pageSize));
     const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
-    res.json({ success: true, total: rows.length, page, pages, data: rows.slice((page - 1) * pageSize, page * pageSize) });
+    res.json({ success: true, total: rows.length, total_donasi_terkumpul: totalReceived(programs),
+      page, pages, data: rows.slice((page - 1) * pageSize, page * pageSize) });
   } catch {
     res.status(500).json({ success: false, message: 'Riwayat donasi belum dapat dimuat.' });
+  }
+});
+
+router.get('/export/donations', async (_req, res) => {
+  try {
+    const file = await exportHistory(historyRows(await donations.find()));
+    res.attachment('Riwayat-Donasi-SMA-PGRI-2-Jombang.xlsx').send(file);
+  } catch {
+    res.status(500).json({ success: false, message: 'Riwayat donasi gagal diekspor.' });
+  }
+});
+
+router.patch('/donations/:id/confirmations/:index', async (req, res) => {
+  const { id, index } = req.params;
+  const status = req.body?.status;
+  if (!/^(0|[1-9]\d*)$/.test(index) || !Number.isSafeInteger(Number(index)) ||
+      !['verified', 'rejected'].includes(status)) {
+    return res.status(400).json({ success: false, message: 'Konfirmasi atau status tidak valid.' });
+  }
+  try {
+    const result = await donations.reviewConfirmation(id, Number(index), status);
+    if (!result) return res.status(404).json({ success: false, message: 'Konfirmasi tidak ditemukan.' });
+    if (result.conflict) {
+      return res.status(409).json({ success: false, message: 'Konfirmasi ini sudah ditolak. Perbarui riwayat donasi.' });
+    }
+    res.json({ success: true, data: result, message: status === 'verified'
+      ? 'Donasi disetujui dan masuk ke total program.'
+      : 'Donasi ditolak. Riwayat dan bukti tetap tersimpan.' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Status donasi gagal diperbarui.' });
   }
 });
 
@@ -63,11 +89,6 @@ router.get('/dashboard', async (req, res) => {
     const allCareers = await careers.find({});
     const allForums = await forums.find({});
 
-    let totalDonasiTerkumpul = 0;
-    allDonations.forEach(d => {
-      totalDonasiTerkumpul += (d.terkumpul || 0);
-    });
-
     // Hitung persentase status
     let kuliah = 0, kerja = 0, wirausaha = 0, cariKerja = 0, lainnya = 0;
     allTracers.forEach(t => {
@@ -86,7 +107,7 @@ router.get('/dashboard', async (req, res) => {
         approved_alumni: approvedAlumni.length,
         pending_alumni: pendingAlumni.length,
         total_tracer_terisi: allTracers.length,
-        total_donasi_terkumpul: totalDonasiTerkumpul,
+        total_donasi_terkumpul: totalReceived(allDonations),
         total_berita: allNews.length,
         total_loker: allCareers.length,
         total_topik_forum: allForums.length,

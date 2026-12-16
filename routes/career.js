@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { careers } = require('../config/dataStore');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { requireAuth } = require('../middleware/auth');
 
 // @route   GET /api/careers
 // @desc    Daftar lowongan kerja & magang alumni
@@ -103,6 +103,7 @@ router.post('/', requireAuth, async (req, res) => {
       kontak_lamaran: kontak_lamaran.trim(),
       logo_perusahaan: logo_perusahaan || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=400&auto=format&fit=crop&q=80',
       status: 'buka',
+      author_id: req.user._id,
       diposting_oleh: `${req.user.nama_lengkap} (${req.user.role === 'admin' ? 'Admin Sekolah' : req.user.role === 'siswa' ? 'Siswa' : `Alumni ${req.user.tahun_lulus}`})`,
     });
 
@@ -120,9 +121,14 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 // @route   DELETE /api/careers/:id
-// @desc    Hapus lowongan kerja (Admin only)
-router.delete('/:id', requireAdmin, async (req, res) => {
+// @desc    Hapus lowongan sendiri atau moderasi sebagai admin.
+router.delete('/:id', requireAuth, async (req, res) => {
   try {
+    const item = await careers.findById(req.params.id);
+    if (!item) return res.status(404).json({ success: false, message: 'Lowongan tidak ditemukan.' });
+    if (req.user.role !== 'admin' && (!item.author_id || item.author_id !== req.user._id)) {
+      return res.status(403).json({ success: false, message: 'Hanya pemosting atau admin yang dapat menghapus lowongan ini.' });
+    }
     const deleted = await careers.findByIdAndDelete(req.params.id);
     if (!deleted) {
       return res.status(404).json({ success: false, message: 'Lowongan tidak ditemukan.' });

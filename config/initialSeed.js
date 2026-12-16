@@ -410,6 +410,7 @@ function getInitialData() {
   const careers = [
     {
       _id: '6605a0000000000000000001',
+      author_id: '6601a0000000000000000002',
       posisi: 'Junior Web Developer / IT Support',
       perusahaan: 'PT Jombang Digital Kreasi',
       lokasi: 'Jombang (Hybrid)',
@@ -425,6 +426,7 @@ function getInitialData() {
     },
     {
       _id: '6605a0000000000000000002',
+      author_id: '6601a0000000000000000003',
       posisi: 'Staff Administrasi & Layanan Nasabah',
       perusahaan: 'KSP Mitra Sejahtera Jawa Timur',
       lokasi: 'Jombang Kota',
@@ -440,6 +442,7 @@ function getInitialData() {
     },
     {
       _id: '6605a0000000000000000003',
+      author_id: '6601a0000000000000000004',
       posisi: 'Barista & Front-of-House (Part-Time / Full-Time)',
       perusahaan: 'Grida Roastery & Coffee Lab',
       lokasi: 'Jl. KH. Wahid Hasyim No. 45 Jombang',

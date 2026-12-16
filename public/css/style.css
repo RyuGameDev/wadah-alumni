@@ -1999,6 +1999,23 @@ button, input, select, textarea {
   transform: translateX(3px);
 }
 
+.post-actions, .history-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.post-actions { justify-content: space-between; }
+.post-actions > small { flex-basis: 100%; overflow-wrap: anywhere; }
+.post-actions:has(.btn-remove-post) > span:first-child { flex-basis: 100%; overflow-wrap: anywhere; }
+.btn.btn-remove-post, .btn.btn-reject {
+  background: #fff;
+  border: 1px solid #f0c1c1;
+  color: #ad2323;
+}
+.btn.btn-remove-post:hover, .btn.btn-reject:hover { background: #fff1f1; color: #961a1a; }
+.btn.btn-remove-post { padding: 7px 12px; }
+
 /* ============================================================
    DONATION PROGRESS
    ============================================================ */
@@ -2550,6 +2567,45 @@ input[type="file"].form-control {
 .badge-pending { background: rgba(245, 158, 11, 0.15); color: #b45309; }
 .badge-approved { background: rgba(16, 185, 129, 0.15); color: #047857; }
 .badge-rejected { background: rgba(239, 68, 68, 0.15); color: #b91c1c; }
+
+#donation-history .table-card-header { flex-wrap: wrap; }
+#donation-history .table-card-header p { margin-top: 4px; }
+#donation-history .table-custom :is(td, th) { padding: 14px 10px; }
+#donation-history .table-custom :is(td, th):first-child { padding-left: 20px; }
+#donation-history .table-custom :is(td, th):last-child { padding-right: 20px; }
+#donation-history .table-custom td { overflow-wrap: anywhere; }
+#donation-history .table-custom :is(td, th):nth-child(2) { min-width: 150px; }
+#donation-history .table-custom td:nth-child(2) { font-weight: 600; color: var(--navy-primary); }
+#donation-history .table-custom td:first-child { min-width: 100px; color: var(--text-muted); }
+#donation-history .table-custom .btn { padding: 7px 11px; white-space: nowrap; font-size: 0.765rem; }
+#donation-history td .history-actions { gap: 6px; }
+#donation-history .admin-badge { padding: 5px 10px; font-size: 0.73rem; white-space: nowrap; }
+@media (min-width: 961px) {
+  #donation-history td .history-actions { flex-wrap: nowrap; }
+  #donation-history td:first-child { width: 124px; }
+}
+.proof-preview { overflow-y: auto; overflow-wrap: anywhere; }
+.proof-preview p { margin: 4px 0 12px; color: var(--text-muted); font-size: 0.85rem; }
+.proof-preview img, .proof-preview iframe { display: block; width: 100%; max-height: 56vh; object-fit: contain; border: 0; }
+.proof-preview iframe { height: 56vh; }
+
+@media (max-width: 960px) {
+  #donation-history .table-custom, #donation-history tbody { display: block; min-width: 0; }
+  #donation-history thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #donation-history tr { display: grid; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
+  #donation-history .table-custom tr td:nth-child(n) {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    min-width: 0;
+    border: 0;
+    padding: 4px 0;
+  }
+  #donation-history td::before { content: attr(data-label); font-size: 0.73rem; color: var(--text-muted); font-weight: 500; }
+  #donation-history .table-custom tr td:nth-child(2) { align-items: start; }
+  #donation-history .table-custom .btn { min-height: 38px; }
+}
 
 /* ============================================================
    FOOTER

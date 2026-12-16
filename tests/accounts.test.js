@@ -82,6 +82,32 @@ test('Pendaftaran mandiri, pengelolaan sekolah, dan privasi direktori', async t 
     await call('PUT', accounts + '/' + applicant._id, 403, member.token, { role: 'admin' });
     await call('DELETE', accounts + '/' + applicant._id, 403, member.token);
   });
+  await t.test('Berita hanya dapat dihapus admin, lowongan juga bisa dihapus oleh pemosting', async () => {
+    const article = await call('POST', '/news', 201, key, { judul: 'Berita uji', ringkasan: 'Ringkasan', konten: 'Isi' });
+    const url = '/news/' + article.data._id;
+    await call('DELETE', url, 401);
+    await call('DELETE', url, 403, member.token);
+    await call('DELETE', url, 200, key);
+    await call('GET', '/news/' + article.data.slug, 404);
+
+    const job = { posisi: 'Staf', perusahaan: 'Contoh', lokasi: 'Jombang', deskripsi: 'Deskripsi',
+      kualifikasi: 'Alumni', kontak_lamaran: 'kontak@example.invalid', author_id: admin.user._id };
+    const created = (await call('POST', '/careers', 201, member.token, job)).data;
+    const own = '/careers/' + created._id;
+    assert.equal(created.author_id, member.user._id);
+    await call('DELETE', own, 401);
+    await call('DELETE', own, 200, member.token);
+    await call('GET', own, 404);
+    const another = (await call('POST', '/careers', 201, member.token, job)).data;
+    await call('DELETE', '/careers/' + another._id, 200, key);
+    const adminJob = (await call('POST', '/careers', 201, key, job)).data;
+    await call('DELETE', '/careers/' + adminJob._id, 403, member.token);
+    const legacy = await require('../config/dataStore').careers.create({
+      ...job, status: 'buka', author_id: null, diposting_oleh: created.diposting_oleh,
+    });
+    await call('DELETE', '/careers/' + legacy._id, 403, member.token);
+    await call('DELETE', '/careers/' + legacy._id, 200, key);
+  });
   await t.test('Akun siswa langsung aktif, tidak masuk statistik lulusan, dan dapat diubah setelah lulus', async () => {
     const body = { role: 'siswa', nama_lengkap: 'Siswa Uji', nisn: '0000000009',
       email: 'siswa@example.invalid', password: 'Sandi-Siswa1' };

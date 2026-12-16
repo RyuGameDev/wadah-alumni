@@ -108,7 +108,7 @@ async function uploadToStorage(fileBuffer, originalname, mimetype, { privateFile
 /**
  * Mendapatkan stream berkas dari Telegram Bot untuk disajikan ke browser klien
  * @param {string} fileId 
- * @returns {Promise<{ stream: any, contentType: string, contentLength: number }>}
+ * @returns {Promise<{ stream: any, contentType: string, contentLength: number, extension: string }>}
  */
 async function getTelegramFileStream(fileId) {
   if (!BOT_TOKEN) {
@@ -133,6 +133,7 @@ async function getTelegramFileStream(fileId) {
   return {
     stream: streamRes.data,
     contentType: streamRes.headers['content-type'] || 'application/octet-stream',
+    extension: path.extname(filePath).slice(1).toLowerCase(),
     contentLength: streamRes.headers['content-length'],
   };
 }
